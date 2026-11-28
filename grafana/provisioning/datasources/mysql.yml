@@ -1,0 +1,19 @@
+# Loaded automatically when Grafana starts.
+# $VARS are read from the grafana container's environment (set from .env).
+apiVersion: 1
+
+datasources:
+  - name: Electricity MySQL
+    uid: electricity-mysql
+    type: mysql
+    access: proxy
+    url: db:3306
+    user: $GRAFANA_DB_USER
+    isDefault: true
+    editable: false
+    jsonData:
+      database: $MYSQL_DATABASE
+      maxOpenConns: 5
+      timezone: "+00:00"
+    secureJsonData:
+      password: $GRAFANA_DB_PASSWORD
