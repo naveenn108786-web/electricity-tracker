@@ -1,0 +1,110 @@
+"""Register, login and logout."""
+import functools
+import re
+
+import pymysql
+from flask import (Blueprint, flash, g, redirect, render_template, request,
+                   session, url_for)
+from werkzeug.security import check_password_hash, generate_password_hash
+
+from .db import execute, query
+
+bp = Blueprint("auth", __name__)
+
+EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+MIN_PASSWORD_LENGTH = 8
+
+
+def validate_registration(name, email, password, confirm):
+    """Return a list of error messages (empty list means valid)."""
+    errors = []
+    if not name or len(name) > 100:
+        errors.append("Name is required (max 100 characters).")
+    if not EMAIL_RE.match(email or "") or len(email) > 255:
+        errors.append("Enter a valid email address.")
+    if len(password or "") < MIN_PASSWORD_LENGTH:
+        errors.append(f"Password must be at least {MIN_PASSWORD_LENGTH} characters.")
+    if password != confirm:
+        errors.append("Passwords do not match.")
+    return errors
+
+
+@bp.before_app_request
+def load_logged_in_user():
+    user_id = session.get("user_id")
+    g.user = None
+    if user_id is not None:
+        g.user = query("SELECT id, name, email, role FROM users WHERE id = %s",
+                       (user_id,), one=True)
+        if g.user is None:  # user was deleted
+            session.clear()
+
+
+def login_required(view):
+    @functools.wraps(view)
+    def wrapped(*args, **kwargs):
+        if g.user is None:
+            flash("Please log in first.", "error")
+            return redirect(url_for("auth.login", next=request.path))
+        return view(*args, **kwargs)
+    return wrapped
+
+
+@bp.route("/register", methods=["GET", "POST"])
+def register():
+    if g.user:
+        return redirect(url_for("readings.list_readings"))
+    form = {"name": "", "email": ""}
+    if request.method == "POST":
+        name = request.form.get("name", "").strip()
+        email = request.form.get("email", "").strip().lower()
+        password = request.form.get("password", "")
+        confirm = request.form.get("confirm", "")
+        form = {"name": name, "email": email}
+        errors = validate_registration(name, email, password, confirm)
+        if not errors:
+            try:
+                execute(
+                    "INSERT INTO users (name, email, password_hash) VALUES (%s, %s, %s)",
+                    (name, email, generate_password_hash(password)),
+                )
+            except pymysql.err.IntegrityError:
+                errors.append("An account with that email already exists.")
+        if errors:
+            for e in errors:
+                flash(e, "error")
+            return render_template("auth/register.html", form=form), 400
+        flash("Account created. You can log in now.", "success")
+        return redirect(url_for("auth.login"))
+    return render_template("auth/register.html", form=form)
+
+
+@bp.route("/login", methods=["GET", "POST"])
+def login():
+    if g.user:
+        return redirect(url_for("readings.list_readings"))
+    email = ""
+    if request.method == "POST":
+        email = request.form.get("email", "").strip().lower()
+        password = request.form.get("password", "")
+        user = query("SELECT id, password_hash FROM users WHERE email = %s",
+                     (email,), one=True)
+        if user and check_password_hash(user["password_hash"], password):
+            session.clear()
+            session["user_id"] = user["id"]
+            flash("Logged in.", "success")
+            nxt = request.args.get("next", "")
+            # Only follow local paths, never another site.
+            if nxt.startswith("/") and not nxt.startswith("//"):
+                return redirect(nxt)
+            return redirect(url_for("readings.list_readings"))
+        flash("Wrong email or password.", "error")
+        return render_template("auth/login.html", email=email), 401
+    return render_template("auth/login.html", email=email)
+
+
+@bp.route("/logout", methods=["POST"])
+def logout():
+    session.clear()
+    flash("Logged out.", "success")
+    return redirect(url_for("auth.login"))

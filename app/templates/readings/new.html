@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Add reading{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Add reading</h1></div>
+<div class="card narrow">
+  <form method="post" class="form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="row">
+      <label>Date
+        <input type="date" name="date" value="{{ form.date }}" required>
+      </label>
+      <label>Time <span class="muted">(optional)</span>
+        <input type="time" name="time" value="{{ form.time }}">
+      </label>
+    </div>
+    <label>Energy used (kWh)
+      <input type="number" name="kwh" value="{{ form.kwh }}" step="0.001" min="0.001" required>
+    </label>
+    <label>Appliance <span class="muted">(optional)</span>
+      <input type="text" name="appliance" value="{{ form.appliance }}" maxlength="100"
+             list="appliance-list" placeholder="e.g. Air conditioner">
+      <datalist id="appliance-list">
+        {% for a in appliances|default([]) %}<option value="{{ a.name }}">{% endfor %}
+      </datalist>
+    </label>
+    <div class="actions">
+      <button type="submit" class="btn btn-primary">Save reading</button>
+      <a href="{{ url_for('readings.list_readings') }}" class="btn btn-ghost">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

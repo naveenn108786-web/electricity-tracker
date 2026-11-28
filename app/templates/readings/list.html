@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Readings{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Readings</h1>
+  <a href="{{ url_for('readings.add_reading') }}" class="btn btn-primary">+ Add reading</a>
+</div>
+
+<div class="cards">
+  <div class="card stat">
+    <div class="stat-label">Total usage</div>
+    <div class="stat-value">{{ "%.2f"|format(totals.kwh) }} <span>kWh</span></div>
+  </div>
+  <div class="card stat">
+    <div class="stat-label">Readings logged</div>
+    <div class="stat-value">{{ totals.n }}</div>
+  </div>
+</div>
+
+<div class="card">
+  {% if readings %}
+  <table class="table">
+    <thead>
+      <tr><th>Date</th><th>Time</th><th>Appliance</th><th class="num">kWh</th><th>Source</th></tr>
+    </thead>
+    <tbody>
+      {% for r in readings %}
+      <tr>
+        <td>{{ r.timestamp.strftime('%d %b %Y') }}</td>
+        <td>{{ r.timestamp.strftime('%H:%M') }}</td>
+        <td>{{ r.appliance or '—' }}</td>
+        <td class="num">{{ "%.3f"|format(r.kwh) }}</td>
+        <td><span class="badge">{{ r.source }}</span></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty">
+    <p>No readings yet.</p>
+    <a href="{{ url_for('readings.add_reading') }}" class="btn btn-primary">Add your first reading</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

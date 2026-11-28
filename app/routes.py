@@ -1,4 +1,4 @@
-from flask import Blueprint, jsonify
+from flask import Blueprint, g, jsonify, redirect, url_for
 
 from .db import get_connection
 
@@ -7,11 +7,9 @@ bp = Blueprint("main", __name__)
 
 @bp.route("/")
 def index():
-    return (
-        "<h1>Electricity Consumption Tracker</h1>"
-        "<p>Flask is running. Check <a href='/health'>/health</a> "
-        "to see the database connection.</p>"
-    )
+    if g.user:
+        return redirect(url_for("readings.list_readings"))
+    return redirect(url_for("auth.login"))
 
 
 @bp.route("/health")

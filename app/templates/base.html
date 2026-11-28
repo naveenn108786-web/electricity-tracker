@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Electricity Tracker{% endblock %} · Electricity Tracker</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+{% if g.user %}
+<div class="layout">
+  <aside class="sidebar">
+    <div class="brand">⚡ Electricity Tracker</div>
+    <nav>
+      <a href="{{ url_for('readings.list_readings') }}"
+         class="{{ 'active' if request.endpoint == 'readings.list_readings' }}">Readings</a>
+      <a href="{{ url_for('readings.add_reading') }}"
+         class="{{ 'active' if request.endpoint == 'readings.add_reading' }}">Add reading</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="muted">Signed in as</div>
+      <div class="user-name">{{ g.user.name }}</div>
+      <form method="post" action="{{ url_for('auth.logout') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-ghost">Log out</button>
+      </form>
+    </div>
+  </aside>
+  <main class="content">
+    {% include "_flashes.html" %}
+    {% block content %}{% endblock %}
+  </main>
+</div>
+{% else %}
+<main class="auth-page">
+  <div class="auth-card">
+    <div class="brand brand-center">⚡ Electricity Tracker</div>
+    {% include "_flashes.html" %}
+    {% block auth_content %}{% endblock %}
+  </div>
+</main>
+{% endif %}
+</body>
+</html>
