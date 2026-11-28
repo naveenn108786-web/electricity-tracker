@@ -10,7 +10,7 @@
   "editable": false,
   "time": {
     "from": "now-30d",
-    "to": "now"
+    "to": "now+1d"
   },
   "refresh": "30s",
   "description": "All users' readings. Times are shown exactly as entered in the app.",
