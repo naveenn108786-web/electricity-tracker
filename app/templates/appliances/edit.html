@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Edit appliance{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Edit appliance</h1></div>
+<div class="card narrow">
+  <form method="post" class="form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Name
+      <input type="text" name="name" value="{{ appliance.name }}" maxlength="100" required>
+    </label>
+    <label><span>Room <span class="muted">(optional)</span></span>
+      <input type="text" name="room" value="{{ appliance.room or '' }}" maxlength="100">
+    </label>
+    <div class="actions">
+      <button type="submit" class="btn btn-primary">Save</button>
+      <a href="{{ url_for('appliances.index') }}" class="btn btn-ghost">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

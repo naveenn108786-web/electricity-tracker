@@ -52,6 +52,7 @@ services:
     restart: unless-stopped
     environment:
       SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in .env}
+      APP_TIMEZONE: ${APP_TIMEZONE:-Asia/Kolkata}
       DB_HOST: db
       DB_PORT: "3306"
       MYSQL_DATABASE: ${MYSQL_DATABASE}

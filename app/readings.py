@@ -1,5 +1,5 @@
 """Add and list manual electricity readings."""
-from datetime import date, datetime, time, timedelta
+from datetime import datetime, time
 from decimal import Decimal, InvalidOperation
 
 from flask import (Blueprint, flash, g, redirect, render_template, request,
@@ -7,6 +7,8 @@ from flask import (Blueprint, flash, g, redirect, render_template, request,
 
 from .auth import login_required
 from .db import execute, query
+from .timeutil import local_today
+from .usage import check_limits
 
 bp = Blueprint("readings", __name__, url_prefix="/readings")
 
@@ -18,15 +20,14 @@ def validate_reading(form, today=None):
 
     Returns (data, errors). data holds clean values when errors is empty.
     """
-    today = today or date.today()
+    today = today or local_today()
     errors = []
     data = {}
 
     raw_date = (form.get("date") or "").strip()
     try:
         day = datetime.strptime(raw_date, "%Y-%m-%d").date()
-        # One day of slack: the server clock may be in UTC while you are not.
-        if day > today + timedelta(days=1):
+        if day > today:
             errors.append("Date can't be in the future.")
     except ValueError:
         day = None
@@ -93,7 +94,7 @@ def list_readings():
 @bp.route("/new", methods=["GET", "POST"])
 @login_required
 def add_reading():
-    form = {"date": date.today().isoformat(), "time": "", "kwh": "", "appliance": ""}
+    form = {"date": local_today().isoformat(), "time": "", "kwh": "", "appliance": ""}
     appliances = query("SELECT name FROM appliances WHERE user_id = %s ORDER BY name",
                        (g.user["id"],))
     if request.method == "POST":
@@ -113,5 +114,7 @@ def add_reading():
             (g.user["id"], appliance_id, data["timestamp"], data["kwh"]),
         )
         flash("Reading added.", "success")
+        for msg in check_limits(g.user["id"], data["timestamp"].date()):
+            flash(msg, "error")
         return redirect(url_for("readings.list_readings"))
     return render_template("readings/new.html", form=form, appliances=appliances)

@@ -16,6 +16,7 @@ def create_app(test_config=None):
         DB_NAME=os.environ.get("MYSQL_DATABASE", ""),
         DB_USER=os.environ.get("MYSQL_USER", ""),
         DB_PASSWORD=os.environ.get("MYSQL_PASSWORD", ""),
+        APP_TIMEZONE=os.environ.get("APP_TIMEZONE", "Asia/Kolkata"),
         INIT_DB_ON_START=True,
         SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SAMESITE="Lax",
@@ -30,12 +31,15 @@ def create_app(test_config=None):
     db.init_app(app)
     security.init_app(app)
 
+    from .appliances import bp as appliances_bp
     from .auth import bp as auth_bp
+    from .dashboard import bp as dashboard_bp
     from .readings import bp as readings_bp
     from .routes import bp as main_bp
-    app.register_blueprint(main_bp)
-    app.register_blueprint(auth_bp)
-    app.register_blueprint(readings_bp)
+    from .tariff import bp as tariff_bp
+    for blueprint in (main_bp, auth_bp, dashboard_bp, readings_bp,
+                      appliances_bp, tariff_bp):
+        app.register_blueprint(blueprint)
 
     if app.config["INIT_DB_ON_START"]:
         try:

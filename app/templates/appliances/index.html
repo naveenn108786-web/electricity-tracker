@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Appliances & limits{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Appliances &amp; limits</h1></div>
+
+<div class="card">
+  <h2>Usage limits</h2>
+  <p class="muted">You get an alert on the dashboard when a limit is crossed. Leave a box blank for no limit.</p>
+  <form method="post" action="{{ url_for('appliances.save_limits') }}" class="form form-inline">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Daily limit (kWh)
+      <input type="number" name="daily_kwh" step="0.001" min="0.001"
+             value="{{ limits.daily_kwh if limits.daily_kwh is not none else '' }}">
+    </label>
+    <label>Monthly limit (kWh)
+      <input type="number" name="monthly_kwh" step="0.001" min="0.001"
+             value="{{ limits.monthly_kwh if limits.monthly_kwh is not none else '' }}">
+    </label>
+    <button type="submit" class="btn btn-primary">Save limits</button>
+  </form>
+</div>
+
+<div class="card">
+  <h2>Appliances</h2>
+  <form method="post" action="{{ url_for('appliances.add') }}" class="form form-inline">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Name
+      <input type="text" name="name" maxlength="100" required placeholder="e.g. Air conditioner">
+    </label>
+    <label><span>Room <span class="muted">(optional)</span></span>
+      <input type="text" name="room" maxlength="100" placeholder="e.g. Bedroom">
+    </label>
+    <button type="submit" class="btn btn-primary">Add appliance</button>
+  </form>
+
+  {% if appliances %}
+  <table class="table">
+    <thead><tr><th>Name</th><th>Room</th><th class="num">Readings</th><th class="num">This month (kWh)</th><th></th></tr></thead>
+    <tbody>
+      {% for a in appliances %}
+      <tr>
+        <td>{{ a.name }}</td>
+        <td>{{ a.room or '—' }}</td>
+        <td class="num">{{ a.readings }}</td>
+        <td class="num">{{ "%.2f"|format(a.month_kwh) }}</td>
+        <td class="row-actions">
+          <a href="{{ url_for('appliances.edit', appliance_id=a.id) }}" class="btn btn-ghost btn-sm">Edit</a>
+          <form method="post" action="{{ url_for('appliances.delete', appliance_id=a.id) }}"
+                onsubmit="return confirm('Delete {{ a.name }}? Its readings will be kept.');">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty"><p>No appliances yet. Add one above, or type a name when adding a reading.</p></div>
+  {% endif %}
+</div>
+{% endblock %}

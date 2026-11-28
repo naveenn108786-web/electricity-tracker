@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Dashboard</h1>
+  <a href="{{ url_for('readings.add_reading') }}" class="btn btn-primary">+ Add reading</a>
+</div>
+
+{% if alerts %}
+<div class="card alerts">
+  <div class="alerts-head">
+    <h2>Alerts <span class="count">{{ alerts|length }}</span></h2>
+    <form method="post" action="{{ url_for('dashboard.dismiss_all') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn btn-ghost btn-sm">Dismiss all</button>
+    </form>
+  </div>
+  <ul class="alert-list">
+    {% for a in alerts %}
+    <li class="alert-item">
+      <div>
+        <div>{{ a.message }}</div>
+        <div class="muted">{{ a.created_at.strftime('%d %b %Y, %H:%M') }}</div>
+      </div>
+      <form method="post" action="{{ url_for('dashboard.dismiss_alert', alert_id=a.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-ghost btn-sm">Mark seen</button>
+      </form>
+    </li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
+
+<div class="cards cards-4">
+  <div class="card stat {{ 'stat-' ~ today_level if today_level }}">
+    <div class="stat-label">Today's usage</div>
+    <div class="stat-value">{{ "%.2f"|format(today_kwh) }} <span>kWh</span></div>
+    <div class="stat-sub">
+      {% if limits.daily_kwh %}Limit {{ "%.2f"|format(limits.daily_kwh) }} kWh
+      {% else %}<a href="{{ url_for('appliances.index') }}">Set a daily limit</a>{% endif %}
+    </div>
+  </div>
+  <div class="card stat {{ 'stat-' ~ month_level if month_level }}">
+    <div class="stat-label">This month ({{ today.strftime('%B') }})</div>
+    <div class="stat-value">{{ "%.2f"|format(month_kwh) }} <span>kWh</span></div>
+    <div class="stat-sub">
+      {% if limits.monthly_kwh %}Limit {{ "%.2f"|format(limits.monthly_kwh) }} kWh
+      {% else %}<a href="{{ url_for('appliances.index') }}">Set a monthly limit</a>{% endif %}
+    </div>
+  </div>
+  <div class="card stat">
+    <div class="stat-label">Estimated bill so far</div>
+    <div class="stat-value">₹{{ "{:,.2f}".format(bill) }}</div>
+    <div class="stat-sub">On track for ₹{{ "{:,.2f}".format(projected_bill) }} ({{ projected_kwh }} kWh) this month</div>
+  </div>
+  <div class="card stat">
+    <div class="stat-label">Top appliance this month</div>
+    {% if top %}
+    <div class="stat-value stat-text">{{ top.name }}</div>
+    <div class="stat-sub">{{ "%.2f"|format(top.kwh) }} kWh</div>
+    {% else %}
+    <div class="stat-value stat-text muted">—</div>
+    <div class="stat-sub">Add readings with an appliance</div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card">
+  <h2>Bill breakdown, {{ today.strftime('%B %Y') }}</h2>
+  {% if breakdown %}
+  <table class="table">
+    <thead><tr><th>Slab</th><th class="num">Units</th><th class="num">Rate (₹/kWh)</th><th class="num">Amount (₹)</th></tr></thead>
+    <tbody>
+      {% for b in breakdown %}
+      <tr>
+        <td>{% if b.to_unit is none %}Above {{ b.from_unit|int }}{% else %}{{ (b.from_unit|int) + (1 if b.from_unit > 0 else 0) }} to {{ b.to_unit|int }}{% endif %}</td>
+        <td class="num">{{ "%.2f"|format(b.units) }}</td>
+        <td class="num">{{ "%.2f"|format(b.rate) }}</td>
+        <td class="num">{{ "{:,.2f}".format(b.cost) }}</td>
+      </tr>
+      {% endfor %}
+      <tr class="total-row"><td>Total</td><td class="num">{{ "%.2f"|format(month_kwh) }}</td><td></td><td class="num">{{ "{:,.2f}".format(bill) }}</td></tr>
+    </tbody>
+  </table>
+  <p class="muted">Energy charges only, using the <a href="{{ url_for('tariff.index') }}">current tariff</a>.</p>
+  {% else %}
+  <div class="empty"><p>No usage recorded this month yet.</p></div>
+  {% endif %}
+</div>
+{% endblock %}

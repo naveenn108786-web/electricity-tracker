@@ -17,7 +17,7 @@ with readings you typed in by hand.
 import argparse
 import random
 import secrets
-from datetime import date, datetime, time, timedelta
+from datetime import datetime, time, timedelta
 from decimal import Decimal
 
 from werkzeug.security import generate_password_hash
@@ -36,10 +36,10 @@ APPLIANCES = [
 DEMO_EMAIL = "demo@example.local"
 
 
-def generate_readings(days, end=None, rng=None):
+def generate_readings(days, end=None, rng=None, now=None):
     """Return a list of (appliance, datetime, Decimal kWh) for `days` days."""
     rng = rng or random.Random()
-    now = datetime.now()
+    now = now or datetime.now()
     end = end or now.date()
     rows = []
     for offset in range(days - 1, -1, -1):
@@ -68,6 +68,8 @@ def main(argv=None):
     from app import create_app
     from app.db import execute, query
     from app.readings import get_or_create_appliance
+    from app.timeutil import local_now
+    from app.usage import check_limits
 
     app = create_app()
     with app.app_context():
@@ -89,7 +91,7 @@ def main(argv=None):
             execute("DELETE FROM readings WHERE user_id = %s AND source = 'simulated'", (user["id"],))
 
         appliance_ids = {}
-        rows = generate_readings(args.days)
+        rows = generate_readings(args.days, now=local_now())
         for name, at, kwh in rows:
             if name not in appliance_ids:
                 appliance_ids[name] = get_or_create_appliance(user["id"], name)
@@ -98,8 +100,13 @@ def main(argv=None):
                    VALUES (%s, %s, %s, %s, 'simulated')""",
                 (user["id"], appliance_ids[name], at, kwh),
             )
+        alerts = []
+        for day in sorted({at.date() for _, at, _ in rows}):
+            alerts += check_limits(user["id"], day)
         total = sum(k for _, _, k in rows)
         print(f"Added {len(rows)} sample readings ({total} kWh over {args.days} days) for {user['name']}.")
+        if alerts:
+            print(f"{len(alerts)} limit alert(s) raised - see the dashboard.")
 
 
 if __name__ == "__main__":

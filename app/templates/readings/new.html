@@ -9,14 +9,14 @@
       <label>Date
         <input type="date" name="date" value="{{ form.date }}" required>
       </label>
-      <label>Time <span class="muted">(optional)</span>
+      <label><span>Time <span class="muted">(optional)</span></span>
         <input type="time" name="time" value="{{ form.time }}">
       </label>
     </div>
     <label>Energy used (kWh)
       <input type="number" name="kwh" value="{{ form.kwh }}" step="0.001" min="0.001" required>
     </label>
-    <label>Appliance <span class="muted">(optional)</span>
+    <label><span>Appliance <span class="muted">(optional)</span></span>
       <input type="text" name="appliance" value="{{ form.appliance }}" maxlength="100"
              list="appliance-list" placeholder="e.g. Air conditioner">
       <datalist id="appliance-list">

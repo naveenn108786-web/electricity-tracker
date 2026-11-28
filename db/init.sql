@@ -35,3 +35,47 @@ CREATE TABLE IF NOT EXISTS readings (
     CONSTRAINT fk_readings_appliance FOREIGN KEY (appliance_id)
         REFERENCES appliances (id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Slab tariff. Units above from_unit and up to to_unit are charged at rate
+-- (Rs per kWh). to_unit NULL means "and above". Edit them on the Tariff page.
+CREATE TABLE IF NOT EXISTS tariff_slabs (
+    id        INT AUTO_INCREMENT PRIMARY KEY,
+    from_unit DECIMAL(10, 2) NOT NULL,
+    to_unit   DECIMAL(10, 2) NULL,
+    rate      DECIMAL(8, 2)  NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Default domestic slab rates (typical Indian residential tariff, Rs/kWh).
+-- Only inserted when the table is empty, so your edits are never overwritten.
+INSERT INTO tariff_slabs (from_unit, to_unit, rate)
+SELECT * FROM (
+    SELECT 0 AS from_unit, 100 AS to_unit, 3.00 AS rate
+    UNION ALL SELECT 100, 200, 4.50
+    UNION ALL SELECT 200, 300, 6.00
+    UNION ALL SELECT 300, 500, 7.50
+    UNION ALL SELECT 500, NULL, 9.00
+) AS defaults
+WHERE NOT EXISTS (SELECT 1 FROM tariff_slabs);
+
+CREATE TABLE IF NOT EXISTS limits (
+    user_id     INT PRIMARY KEY,
+    daily_kwh   DECIMAL(10, 3) NULL,
+    monthly_kwh DECIMAL(10, 3) NULL,
+    CONSTRAINT fk_limits_user FOREIGN KEY (user_id)
+        REFERENCES users (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- kind + period make sure each limit raises at most one alert per day/month.
+CREATE TABLE IF NOT EXISTS alerts (
+    id         INT AUTO_INCREMENT PRIMARY KEY,
+    user_id    INT          NOT NULL,
+    kind       ENUM('daily', 'monthly') NOT NULL,
+    period     VARCHAR(10)  NOT NULL,
+    message    VARCHAR(255) NOT NULL,
+    created_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    seen       BOOLEAN      NOT NULL DEFAULT FALSE,
+    UNIQUE KEY uq_alert_once (user_id, kind, period),
+    INDEX idx_alerts_user_seen (user_id, seen),
+    CONSTRAINT fk_alerts_user FOREIGN KEY (user_id)
+        REFERENCES users (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

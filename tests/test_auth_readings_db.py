@@ -14,7 +14,7 @@ def test_register_login_logout(db_client):
     assert resp.status_code == 302 and "/login" in resp.headers["Location"]
 
     resp = login(db_client, email)
-    assert resp.status_code == 302 and "/readings" in resp.headers["Location"]
+    assert resp.status_code == 302 and "/dashboard" in resp.headers["Location"]
     assert b"Test User" in db_client.get("/readings/").data
 
     logout(db_client)

@@ -99,3 +99,40 @@ input:focus { outline: 2px solid var(--green); outline-offset: 0; border-color: 
   .form .row { flex-direction: column; }
   .table { font-size: 0.9rem; }
 }
+
+/* Step 5: dashboard, alerts, appliances, tariff */
+h2 { font-size: 1.1rem; margin: 0 0 0.75rem; }
+.content > .card + .card { margin-top: 1rem; }
+.cards-4 { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); margin-top: 1rem; }
+.stat { border-top: 3px solid var(--border); }
+.stat-green { border-top-color: var(--green); }
+.stat-amber { border-top-color: var(--amber); }
+.stat-amber .stat-value { color: var(--amber); }
+.stat-red { border-top-color: var(--red); }
+.stat-red .stat-value { color: var(--red); }
+.stat-sub { color: var(--muted); font-size: 0.85rem; margin-top: 0.25rem; }
+.stat-text { font-size: 1.35rem; color: var(--text); }
+.total-row td { font-weight: 700; border-bottom: 0; }
+.card.narrow-wide { max-width: 760px; }
+
+.alerts { border-color: var(--red); margin-bottom: 1rem; }
+.alerts-head { display: flex; justify-content: space-between; align-items: center; }
+.alerts-head h2 { margin: 0; }
+.count { background: var(--red); color: #fff; border-radius: 999px; padding: 0 0.5rem; font-size: 0.8rem; margin-left: 0.35rem; }
+.alert-list { list-style: none; margin: 0.75rem 0 0; padding: 0; }
+.alert-item { display: flex; justify-content: space-between; align-items: center; gap: 1rem;
+  padding: 0.6rem 0; border-top: 1px solid var(--border); }
+
+.btn-sm { padding: 0.3rem 0.7rem; font-size: 0.85rem; }
+.btn-danger { background: transparent; color: #fca5a5; border-color: rgba(239, 68, 68, 0.5); }
+.btn-danger:hover { background: rgba(239, 68, 68, 0.15); }
+.row-actions { display: flex; gap: 0.5rem; justify-content: flex-end; }
+.form-inline { flex-direction: row; align-items: flex-end; flex-wrap: wrap; margin-bottom: 1rem; }
+.form-inline label { flex: 1 1 180px; }
+.table input { width: 100%; padding: 0.4rem 0.5rem; }
+
+@media (max-width: 720px) {
+  .form-inline { flex-direction: column; align-items: stretch; }
+  .alert-item { flex-direction: column; align-items: flex-start; }
+  .table { display: block; overflow-x: auto; }
+}

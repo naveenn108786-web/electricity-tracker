@@ -8,7 +8,7 @@ bp = Blueprint("main", __name__)
 @bp.route("/")
 def index():
     if g.user:
-        return redirect(url_for("readings.list_readings"))
+        return redirect(url_for("dashboard.index"))
     return redirect(url_for("auth.login"))
 
 

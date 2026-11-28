@@ -3,7 +3,7 @@ import functools
 import re
 
 import pymysql
-from flask import (Blueprint, flash, g, redirect, render_template, request,
+from flask import (Blueprint, abort, flash, g, redirect, render_template, request,
                    session, url_for)
 from werkzeug.security import check_password_hash, generate_password_hash
 
@@ -50,10 +50,20 @@ def login_required(view):
     return wrapped
 
 
+def admin_required(view):
+    @functools.wraps(view)
+    @login_required
+    def wrapped(*args, **kwargs):
+        if g.user["role"] != "admin":
+            abort(403)
+        return view(*args, **kwargs)
+    return wrapped
+
+
 @bp.route("/register", methods=["GET", "POST"])
 def register():
     if g.user:
-        return redirect(url_for("readings.list_readings"))
+        return redirect(url_for("dashboard.index"))
     form = {"name": "", "email": ""}
     if request.method == "POST":
         name = request.form.get("name", "").strip()
@@ -82,7 +92,7 @@ def register():
 @bp.route("/login", methods=["GET", "POST"])
 def login():
     if g.user:
-        return redirect(url_for("readings.list_readings"))
+        return redirect(url_for("dashboard.index"))
     email = ""
     if request.method == "POST":
         email = request.form.get("email", "").strip().lower()
@@ -97,7 +107,7 @@ def login():
             # Only follow local paths, never another site.
             if nxt.startswith("/") and not nxt.startswith("//"):
                 return redirect(nxt)
-            return redirect(url_for("readings.list_readings"))
+            return redirect(url_for("dashboard.index"))
         flash("Wrong email or password.", "error")
         return render_template("auth/login.html", email=email), 401
     return render_template("auth/login.html", email=email)
