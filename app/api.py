@@ -34,6 +34,7 @@ from flask import Blueprint, g, jsonify, request
 
 from . import usage
 from .db import execute, query
+from .metrics import READINGS_POSTED
 from .readings import get_or_create_appliance
 from .scenes import SCENE_SOURCES, SCENES, public_catalog
 from .timeutil import local_now, local_today
@@ -153,6 +154,9 @@ def create_readings():
         execute("""INSERT INTO readings (user_id, appliance_id, timestamp, kwh, source)
                    VALUES (%s, %s, %s, %s, %s)""",
                 (uid, appliance_id, r["timestamp"], r["kwh"], r["source"]))
+
+    for r in clean:
+        READINGS_POSTED.labels(r["source"]).inc()
 
     alerts = []
     for day in sorted({r["timestamp"].date() for r in clean}):

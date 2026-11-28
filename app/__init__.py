@@ -27,7 +27,8 @@ def create_app(test_config=None):
     if not app.config["SECRET_KEY"]:
         raise RuntimeError("SECRET_KEY environment variable is not set")
 
-    from . import db, security
+    from . import db, metrics, security
+    metrics.init_app(app)   # first, so request timing covers the other hooks
     db.init_app(app)
     security.init_app(app)
 

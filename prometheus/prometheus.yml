@@ -1,0 +1,16 @@
+# Prometheus config (mounted read-only into the prometheus container).
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  # The Flask app (all gunicorn workers are combined at /metrics).
+  - job_name: electricity-web
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["web:5000"]
+
+  # Prometheus watching itself.
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]

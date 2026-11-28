@@ -173,6 +173,8 @@ def _raise_alert(user_id, kind, period, message):
         execute("""INSERT INTO alerts (user_id, kind, period, message, created_at)
                    VALUES (%s, %s, %s, %s, %s)""",
                 (user_id, kind, period, message, local_now()))
+        from .metrics import ALERTS_FIRED
+        ALERTS_FIRED.labels(kind).inc()
         return message
     except pymysql.err.IntegrityError:
         return None

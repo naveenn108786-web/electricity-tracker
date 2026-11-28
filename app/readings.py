@@ -8,6 +8,7 @@ from flask import (Blueprint, flash, g, redirect, render_template, request,
 from .auth import login_required
 from .db import execute, query
 from .timeutil import local_today
+from .metrics import READINGS_POSTED
 from .usage import check_limits
 
 bp = Blueprint("readings", __name__, url_prefix="/readings")
@@ -124,6 +125,7 @@ def add_reading():
                VALUES (%s, %s, %s, %s, 'manual')""",
             (g.user["id"], appliance_id, data["timestamp"], data["kwh"]),
         )
+        READINGS_POSTED.labels("manual").inc()
         flash("Reading added.", "success")
         for msg in check_limits(g.user["id"], data["timestamp"].date()):
             flash(msg, "error")

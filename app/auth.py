@@ -8,6 +8,7 @@ from flask import (Blueprint, abort, flash, g, redirect, render_template, reques
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from .db import execute, query
+from .metrics import LOGINS, REGISTRATIONS
 
 bp = Blueprint("auth", __name__)
 
@@ -84,6 +85,7 @@ def register():
             for e in errors:
                 flash(e, "error")
             return render_template("auth/register.html", form=form), 400
+        REGISTRATIONS.inc()
         flash("Account created. You can log in now.", "success")
         return redirect(url_for("auth.login"))
     return render_template("auth/register.html", form=form)
@@ -102,12 +104,14 @@ def login():
         if user and check_password_hash(user["password_hash"], password):
             session.clear()
             session["user_id"] = user["id"]
+            LOGINS.labels("success").inc()
             flash("Logged in.", "success")
             nxt = request.args.get("next", "")
             # Only follow local paths, never another site.
             if nxt.startswith("/") and not nxt.startswith("//"):
                 return redirect(nxt)
             return redirect(url_for("dashboard.index"))
+        LOGINS.labels("failure").inc()
         flash("Wrong email or password.", "error")
         return render_template("auth/login.html", email=email), 401
     return render_template("auth/login.html", email=email)
