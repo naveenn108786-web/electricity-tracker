@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}3D Simulator{% endblock %}
+{% block content_class %}content-sim{% endblock %}
+{% block head %}
+<script type="importmap">
+  {
+    "imports": {
+      "three": "{{ url_for('static', filename='vendor/three/three.module.min.js') }}",
+      "three/addons/OrbitControls.js": "{{ url_for('static', filename='vendor/three/OrbitControls.js') }}"
+    }
+  }
+</script>
+<script type="module" src="{{ url_for('static', filename='simulator/house.js') }}"></script>
+{% endblock %}
+{% block content %}
+<div class="sim">
+  <section class="sim-stage" id="sim-stage" aria-label="3D house">
+    <div class="sim-meter" id="meter">
+      <div class="meter-row meter-main">
+        <div>
+          <div class="meter-label">Live power</div>
+          <div class="meter-value"><span id="m-watts">0</span> <small>W</small></div>
+        </div>
+        <div>
+          <div class="meter-label">Sim time</div>
+          <div class="meter-value"><span id="m-clock">--:--</span></div>
+        </div>
+      </div>
+      <div class="meter-row">
+        <div><div class="meter-label">This session</div><div class="meter-small"><span id="m-kwh">0.000</span> kWh</div></div>
+        <div><div class="meter-label">Cost so far</div><div class="meter-small">₹<span id="m-cost">0.00</span></div></div>
+        <div><div class="meter-label">Today</div><div class="meter-small" id="m-today">– kWh</div></div>
+      </div>
+      <div class="meter-sync" id="m-sync">Connecting…</div>
+    </div>
+
+    <div class="sim-toasts" id="toasts" aria-live="polite"></div>
+    <div class="sim-tooltip" id="tooltip" hidden></div>
+
+    <div class="sim-time">
+      <button type="button" class="btn btn-ghost btn-sm" id="t-play" aria-label="Pause time">Pause</button>
+      <input type="range" id="t-slider" min="0" max="24" step="0.05" value="18" aria-label="Time of day">
+      <select id="t-speed" aria-label="Simulation speed">
+        <option value="1">1× real time</option>
+        <option value="60" selected>60× (1 s = 1 min)</option>
+        <option value="360">360× (1 s = 6 min)</option>
+      </select>
+    </div>
+    <noscript><p class="sim-error">The simulator needs JavaScript.</p></noscript>
+  </section>
+
+  <aside class="sim-panel">
+    <h2>House appliances</h2>
+    <p class="muted">Click an appliance in the house or use the switches. Readings are sent every 5 seconds with source <b>3d</b>.</p>
+    <ul class="sim-list" id="appliance-list"></ul>
+    <div class="sim-actions">
+      <button type="button" class="btn btn-ghost btn-sm" id="all-off">All off</button>
+      <a href="{{ url_for('dashboard.index') }}" class="btn btn-ghost btn-sm">Open dashboard</a>
+    </div>
+  </aside>
+</div>
+{% endblock %}

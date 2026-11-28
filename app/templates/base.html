@@ -4,7 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Electricity Tracker{% endblock %} · Electricity Tracker</title>
+  <meta name="csrf-token" content="{{ csrf_token() }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  {% block head %}{% endblock %}
 </head>
 <body>
 {% if g.user %}
@@ -16,6 +18,7 @@
       <a href="{{ url_for('dashboard.index') }}" class="{{ 'active' if ep.startswith('dashboard.') }}">Dashboard</a>
       <a href="{{ url_for('readings.list_readings') }}" class="{{ 'active' if ep == 'readings.list_readings' }}">Readings</a>
       <a href="{{ url_for('readings.add_reading') }}" class="{{ 'active' if ep == 'readings.add_reading' }}">Add reading</a>
+      <a href="{{ url_for('simulator.index') }}" class="{{ 'active' if ep.startswith('simulator.') }}">3D Simulator</a>
       <a href="{{ url_for('appliances.index') }}" class="{{ 'active' if ep.startswith('appliances.') }}">Appliances &amp; limits</a>
       <a href="{{ url_for('tariff.index') }}" class="{{ 'active' if ep.startswith('tariff.') }}">Tariff</a>
     </nav>
@@ -28,7 +31,7 @@
       </form>
     </div>
   </aside>
-  <main class="content">
+  <main class="content {% block content_class %}{% endblock %}">
     {% include "_flashes.html" %}
     {% block content %}{% endblock %}
   </main>

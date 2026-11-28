@@ -63,13 +63,13 @@ def validate_reading(form, today=None):
     return data, errors
 
 
-def get_or_create_appliance(user_id, name):
+def get_or_create_appliance(user_id, name, room=None):
     row = query("SELECT id FROM appliances WHERE user_id = %s AND name = %s",
                 (user_id, name), one=True)
     if row:
         return row["id"]
-    return execute("INSERT INTO appliances (user_id, name) VALUES (%s, %s)",
-                   (user_id, name))
+    return execute("INSERT INTO appliances (user_id, name, room) VALUES (%s, %s, %s)",
+                   (user_id, name, room))
 
 
 @bp.route("/")
