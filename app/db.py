@@ -49,17 +49,44 @@ def execute(sql, params=()):
         return cur.lastrowid
 
 
+# Changes to tables that already exist (CREATE TABLE IF NOT EXISTS won't
+# touch them). Each entry: (check query returning a row if already done, change).
+MIGRATIONS = [
+    (
+        """SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE()
+           AND TABLE_NAME = 'appliances' AND COLUMN_NAME = 'scene'""",
+        "ALTER TABLE appliances ADD COLUMN scene VARCHAR(20) NULL AFTER room",
+    ),
+    (
+        """SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE()
+           AND TABLE_NAME = 'readings' AND COLUMN_NAME = 'source'
+           AND COLUMN_TYPE LIKE '%%3d-factory%%'""",
+        """ALTER TABLE readings MODIFY source
+           ENUM('manual', 'simulated', '3d', '3d-office', '3d-factory') NOT NULL DEFAULT 'manual'""",
+    ),
+]
+
+
 def init_db():
-    """Create tables from db/init.sql if they don't exist yet."""
+    """Create tables from db/init.sql if they don't exist yet, then migrate."""
     with open(SCHEMA_FILE, encoding="utf-8") as f:
         sql = f.read()
     lines = [ln for ln in sql.splitlines() if not ln.strip().startswith("--")]
     statements = [s.strip() for s in "\n".join(lines).split(";") if s.strip()]
     conn = get_connection()
     try:
-        with conn.cursor() as cur:
+        with conn.cursor(pymysql.cursors.Cursor) as cur:
             for stmt in statements:
                 cur.execute(stmt)
+            for check, change in MIGRATIONS:
+                if not cur.execute(check):
+                    try:
+                        cur.execute(change)
+                    except pymysql.err.OperationalError as exc:
+                        if exc.args[0] != 1060:  # another worker added the column first
+                            raise
+            from .scenes import sync_catalog
+            sync_catalog(cur)
     finally:
         conn.close()
 

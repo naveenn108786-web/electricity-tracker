@@ -10,24 +10,25 @@
     }
   }
 </script>
-<script type="module" src="{{ url_for('static', filename='simulator/house.js') }}"></script>
+<script type="module" src="{{ url_for('static', filename='simulator/main.js') }}"></script>
 {% endblock %}
 {% block content %}
 <div class="sim">
-  <section class="sim-stage" id="sim-stage" aria-label="3D house">
+  <section class="sim-stage" id="sim-stage" aria-label="3D scene">
     <div class="sim-meter" id="meter">
       <div class="meter-row meter-main">
         <div>
-          <div class="meter-label">Live power</div>
-          <div class="meter-value"><span id="m-watts">0</span> <small>W</small></div>
+          <div class="meter-label">Current load</div>
+          <div class="meter-value"><span id="m-kw">0.00</span> <small>kW</small></div>
         </div>
         <div>
           <div class="meter-label">Sim time</div>
           <div class="meter-value"><span id="m-clock">--:--</span></div>
+          <div class="meter-badge" id="m-period">–</div>
         </div>
       </div>
       <div class="meter-row">
-        <div><div class="meter-label">This session</div><div class="meter-small"><span id="m-kwh">0.000</span> kWh</div></div>
+        <div><div class="meter-label">Running total</div><div class="meter-small"><span id="m-kwh">0.000</span> kWh</div></div>
         <div><div class="meter-label">Cost so far</div><div class="meter-small">₹<span id="m-cost">0.00</span></div></div>
         <div><div class="meter-label">Today</div><div class="meter-small" id="m-today">– kWh</div></div>
       </div>
@@ -40,6 +41,12 @@
     <div class="sim-time">
       <button type="button" class="btn btn-ghost btn-sm" id="t-play" aria-label="Pause time">Pause</button>
       <input type="range" id="t-slider" min="0" max="24" step="0.05" value="18" aria-label="Time of day">
+      <div class="sim-presets" aria-label="Jump to time">
+        <button type="button" data-hour="7">Morning</button>
+        <button type="button" data-hour="12">Noon</button>
+        <button type="button" data-hour="18.5">Dusk</button>
+        <button type="button" data-hour="23">Night</button>
+      </div>
       <select id="t-speed" aria-label="Simulation speed">
         <option value="1">1× real time</option>
         <option value="60" selected>60× (1 s = 1 min)</option>
@@ -50,8 +57,16 @@
   </section>
 
   <aside class="sim-panel">
-    <h2>House appliances</h2>
-    <p class="muted">Click an appliance in the house or use the switches. Readings are sent every 5 seconds with source <b>3d</b>.</p>
+    <div class="scene-tabs" role="group" aria-label="Scene">
+      <button type="button" data-scene="house" aria-pressed="false">House</button>
+      <button type="button" data-scene="office" aria-pressed="false">Office</button>
+      <button type="button" data-scene="factory" aria-pressed="false">Factory</button>
+    </div>
+    <p class="muted">Click an appliance in the scene or use the switches. Readings go out every 5 seconds tagged <b id="scene-source">3d</b>.</p>
+    <label class="sim-auto">
+      <span>Auto: follow the clock<br><span class="muted">dusk lights, office 9–6, factory shifts</span></span>
+      <span class="switch"><input type="checkbox" id="auto" checked><span></span></span>
+    </label>
     <ul class="sim-list" id="appliance-list"></ul>
     <div class="sim-actions">
       <button type="button" class="btn btn-ghost btn-sm" id="all-off">All off</button>

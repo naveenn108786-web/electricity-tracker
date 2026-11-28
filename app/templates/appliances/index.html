@@ -35,12 +35,13 @@
 
   {% if appliances %}
   <table class="table">
-    <thead><tr><th>Name</th><th>Room</th><th class="num">Readings</th><th class="num">This month (kWh)</th><th></th></tr></thead>
+    <thead><tr><th>Name</th><th>Room</th><th>Scene</th><th class="num">Readings</th><th class="num">This month (kWh)</th><th></th></tr></thead>
     <tbody>
       {% for a in appliances %}
       <tr>
         <td>{{ a.name }}</td>
         <td>{{ a.room or '—' }}</td>
+        <td>{% if a.scene %}<span class="badge">{{ a.scene }}</span>{% else %}—{% endif %}</td>
         <td class="num">{{ a.readings }}</td>
         <td class="num">{{ "%.2f"|format(a.month_kwh) }}</td>
         <td class="row-actions">

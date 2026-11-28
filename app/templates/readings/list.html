@@ -6,9 +6,18 @@
   <a href="{{ url_for('readings.add_reading') }}" class="btn btn-primary">+ Add reading</a>
 </div>
 
+<form method="get" class="filter-bar">
+  <label for="source-filter">Source</label>
+  <select id="source-filter" name="source" onchange="this.form.submit()">
+    <option value="">All sources</option>
+    {% for s in sources %}<option value="{{ s }}" {{ 'selected' if s == source }}>{{ s }}</option>{% endfor %}
+  </select>
+  <noscript><button type="submit" class="btn btn-ghost btn-sm">Filter</button></noscript>
+</form>
+
 <div class="cards">
   <div class="card stat">
-    <div class="stat-label">Total usage</div>
+    <div class="stat-label">Total usage{{ ' (' ~ source ~ ')' if source }}</div>
     <div class="stat-value">{{ "%.2f"|format(totals.kwh) }} <span>kWh</span></div>
   </div>
   <div class="card stat">
@@ -37,7 +46,7 @@
   </table>
   {% else %}
   <div class="empty">
-    <p>No readings yet.</p>
+    <p>{{ 'No readings from ' ~ source ~ ' yet.' if source else 'No readings yet.' }}</p>
     <a href="{{ url_for('readings.add_reading') }}" class="btn btn-primary">Add your first reading</a>
   </div>
   {% endif %}

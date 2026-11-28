@@ -131,4 +131,5 @@ def test_summary(api_client):
 def test_simulator_page(api_client):
     page = api_client.get("/simulator/").get_data(as_text=True)
     assert re.search(r'<meta name="csrf-token" content="[^"]+">', page)
-    assert "simulator/house.js" in page and "importmap" in page
+    assert "simulator/main.js" in page and "importmap" in page
+    assert all(f'data-scene="{s}"' in page for s in ("house", "office", "factory"))

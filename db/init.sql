@@ -16,6 +16,7 @@ CREATE TABLE IF NOT EXISTS appliances (
     user_id INT          NOT NULL,
     name    VARCHAR(100) NOT NULL,
     room    VARCHAR(100) NULL,
+    scene   VARCHAR(20)  NULL,
     UNIQUE KEY uq_appliance_user_name (user_id, name),
     CONSTRAINT fk_appliances_user FOREIGN KEY (user_id)
         REFERENCES users (id) ON DELETE CASCADE
@@ -27,7 +28,7 @@ CREATE TABLE IF NOT EXISTS readings (
     appliance_id INT            NULL,
     timestamp    DATETIME       NOT NULL,
     kwh          DECIMAL(10, 3) NOT NULL,
-    source       ENUM('manual', 'simulated', '3d') NOT NULL DEFAULT 'manual',
+    source       ENUM('manual', 'simulated', '3d', '3d-office', '3d-factory') NOT NULL DEFAULT 'manual',
     created_at   DATETIME       NOT NULL DEFAULT CURRENT_TIMESTAMP,
     INDEX idx_readings_user_time (user_id, timestamp),
     CONSTRAINT fk_readings_user FOREIGN KEY (user_id)
@@ -78,4 +79,26 @@ CREATE TABLE IF NOT EXISTS alerts (
     INDEX idx_alerts_user_seen (user_id, seen),
     CONSTRAINT fk_alerts_user FOREIGN KEY (user_id)
         REFERENCES users (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 3D simulator scenes (house, office, factory) and their appliance catalog.
+-- Rows are kept in sync with app/scenes.py when the app starts.
+CREATE TABLE IF NOT EXISTS scenes (
+    id        INT AUTO_INCREMENT PRIMARY KEY,
+    scene_key VARCHAR(20)  NOT NULL UNIQUE,
+    name      VARCHAR(50)  NOT NULL,
+    type      ENUM('house', 'office', 'factory') NOT NULL,
+    source    VARCHAR(20)  NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS scene_appliances (
+    id            INT AUTO_INCREMENT PRIMARY KEY,
+    scene_id      INT          NOT NULL,
+    appliance_key VARCHAR(30)  NOT NULL,
+    name          VARCHAR(100) NOT NULL,
+    room          VARCHAR(100) NULL,
+    watts         INT          NOT NULL,
+    UNIQUE KEY uq_scene_appliance (scene_id, appliance_key),
+    CONSTRAINT fk_scene_appliances_scene FOREIGN KEY (scene_id)
+        REFERENCES scenes (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

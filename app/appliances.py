@@ -36,15 +36,15 @@ def index():
     uid = g.user["id"]
     start, end, _ = usage.month_bounds(local_today())
     appliances = query(
-        """SELECT a.id, a.name, a.room,
+        """SELECT a.id, a.name, a.room, a.scene,
                   COUNT(r.id) AS readings,
                   COALESCE(SUM(CASE WHEN r.timestamp >= %s AND r.timestamp < %s
                                     THEN r.kwh END), 0) AS month_kwh
            FROM appliances a
            LEFT JOIN readings r ON r.appliance_id = a.id
            WHERE a.user_id = %s
-           GROUP BY a.id, a.name, a.room
-           ORDER BY a.name""",
+           GROUP BY a.id, a.name, a.room, a.scene
+           ORDER BY a.scene IS NULL, a.scene, a.name""",
         (start, end, uid),
     )
     return render_template("appliances/index.html", appliances=appliances,

@@ -10,8 +10,17 @@ POST /api/readings
                 "appliance": "Air conditioner",  optional
                 "room": "Bedroom",               optional, used when the appliance is new
                 "timestamp": "2026-11-28T21:30:00",  optional, default now (local time)
-                "source": "3d"}                  optional, "3d" (default) or "simulated"
+                "source": "3d"}                  optional: "3d" (house, default), "3d-office",
+                                                 "3d-factory" or "simulated"
     All readings are checked first; if any is invalid nothing is saved (422).
+
+GET /api/scenes
+    The simulator scenes (house, office, factory) and their appliances.
+
+POST /api/scenes/<scene>/start
+    Makes sure every appliance of that scene exists in your appliances table,
+    tagged with the scene. Existing appliances with the same name are reused
+    (never duplicated). Safe to call every time the scene is opened.
 
 GET /api/summary
     Today's and this month's kWh, limits and tariff slabs, so the simulator
@@ -24,13 +33,15 @@ from decimal import Decimal, InvalidOperation
 from flask import Blueprint, g, jsonify, request
 
 from . import usage
-from .db import execute
+from .db import execute, query
 from .readings import get_or_create_appliance
+from .scenes import SCENE_SOURCES, SCENES, public_catalog
 from .timeutil import local_now, local_today
 
 bp = Blueprint("api", __name__, url_prefix="/api")
 
-API_SOURCES = {"3d", "simulated"}
+API_SOURCES = {"simulated"} | SCENE_SOURCES   # 3d, 3d-office, 3d-factory
+SCENE_BY_SOURCE = {scene["source"]: key for key, scene in SCENES.items()}
 MAX_BATCH = 50
 MAX_KWH_PER_READING = Decimal("100")
 
@@ -76,7 +87,7 @@ def validate_api_reading(item, now):
 
     source = item.get("source", "3d")
     if source not in API_SOURCES:
-        errors.append("source must be '3d' or 'simulated'.")
+        errors.append("source must be one of: " + ", ".join(sorted(API_SOURCES)) + ".")
     clean["source"] = source
 
     raw_ts = item.get("timestamp")
@@ -136,7 +147,8 @@ def create_readings():
         appliance_id = None
         if r["appliance"]:
             if r["appliance"] not in appliance_ids:
-                appliance_ids[r["appliance"]] = get_or_create_appliance(uid, r["appliance"], r["room"])
+                appliance_ids[r["appliance"]] = get_or_create_appliance(
+                    uid, r["appliance"], r["room"], SCENE_BY_SOURCE.get(r["source"]))
             appliance_id = appliance_ids[r["appliance"]]
         execute("""INSERT INTO readings (user_id, appliance_id, timestamp, kwh, source)
                    VALUES (%s, %s, %s, %s, %s)""",
@@ -159,3 +171,35 @@ def summary():
               "to_unit": None if s["to_unit"] is None else float(s["to_unit"]),
               "rate": float(s["rate"])} for s in usage.load_slabs()]
     return jsonify(slabs=slabs, **_summary(g.user["id"]))
+
+
+@bp.route("/scenes")
+@api_login_required
+def list_scenes():
+    return jsonify(scenes=public_catalog())
+
+
+@bp.route("/scenes/<scene_key>/start", methods=["POST"])
+@api_login_required
+def start_scene(scene_key):
+    scene = SCENES.get(scene_key)
+    if scene is None:
+        return jsonify(error=f"Unknown scene '{scene_key}'."), 404
+    uid = g.user["id"]
+    created = 0
+    appliances = []
+    for a in scene["appliances"]:
+        row = query("SELECT id, scene FROM appliances WHERE user_id = %s AND name = %s",
+                    (uid, a["name"]), one=True)
+        if row is None:
+            appliance_id = execute(
+                "INSERT INTO appliances (user_id, name, room, scene) VALUES (%s, %s, %s, %s)",
+                (uid, a["name"], a["room"], scene_key))
+            created += 1
+        else:
+            appliance_id = row["id"]
+            if row["scene"] is None:  # e.g. made earlier by a manual reading
+                execute("UPDATE appliances SET scene = %s WHERE id = %s", (scene_key, appliance_id))
+        appliances.append({"profile": None, **a, "appliance_id": appliance_id})
+    return jsonify(scene=scene_key, name=scene["name"], source=scene["source"],
+                   created=created, appliances=appliances)

@@ -63,32 +63,43 @@ def validate_reading(form, today=None):
     return data, errors
 
 
-def get_or_create_appliance(user_id, name, room=None):
+def get_or_create_appliance(user_id, name, room=None, scene=None):
     row = query("SELECT id FROM appliances WHERE user_id = %s AND name = %s",
                 (user_id, name), one=True)
     if row:
         return row["id"]
-    return execute("INSERT INTO appliances (user_id, name, room) VALUES (%s, %s, %s)",
-                   (user_id, name, room))
+    return execute("INSERT INTO appliances (user_id, name, room, scene) VALUES (%s, %s, %s, %s)",
+                   (user_id, name, room, scene))
+
+
+SOURCES = ["manual", "simulated", "3d", "3d-office", "3d-factory"]
 
 
 @bp.route("/")
 @login_required
 def list_readings():
+    source = request.args.get("source", "")
+    where, params = "r.user_id = %s", [g.user["id"]]
+    if source in SOURCES:
+        where += " AND r.source = %s"
+        params.append(source)
+    else:
+        source = ""
     rows = query(
-        """SELECT r.id, r.timestamp, r.kwh, r.source, a.name AS appliance
-           FROM readings r
-           LEFT JOIN appliances a ON a.id = r.appliance_id
-           WHERE r.user_id = %s
-           ORDER BY r.timestamp DESC, r.id DESC
-           LIMIT 200""",
-        (g.user["id"],),
+        f"""SELECT r.id, r.timestamp, r.kwh, r.source, a.name AS appliance
+            FROM readings r
+            LEFT JOIN appliances a ON a.id = r.appliance_id
+            WHERE {where}
+            ORDER BY r.timestamp DESC, r.id DESC
+            LIMIT 200""",
+        params,
     )
     totals = query(
-        "SELECT COUNT(*) AS n, COALESCE(SUM(kwh), 0) AS kwh FROM readings WHERE user_id = %s",
-        (g.user["id"],), one=True,
+        f"SELECT COUNT(*) AS n, COALESCE(SUM(kwh), 0) AS kwh FROM readings r WHERE {where}",
+        params, one=True,
     )
-    return render_template("readings/list.html", readings=rows, totals=totals)
+    return render_template("readings/list.html", readings=rows, totals=totals,
+                           sources=SOURCES, source=source)
 
 
 @bp.route("/new", methods=["GET", "POST"])

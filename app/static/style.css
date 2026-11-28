@@ -199,3 +199,21 @@ h2 { font-size: 1.1rem; margin: 0 0 0.75rem; }
   .meter-value { font-size: 1.3rem; }
   .sim-toasts { top: auto; bottom: 4.5rem; left: 0.5rem; right: 0.5rem; max-width: none; }
 }
+
+/* Step 7 */
+.filter-bar { display: flex; align-items: center; gap: 0.6rem; margin: 0 0 1rem; }
+.filter-bar label { color: var(--muted); font-size: 0.9rem; }
+.filter-bar select, .scene-tabs button { font: inherit; }
+.filter-bar select { background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 0.45rem 0.6rem; }
+.scene-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.25rem; background: var(--bg);
+  border: 1px solid var(--border); border-radius: 10px; padding: 0.25rem; margin-bottom: 1rem; }
+.scene-tabs button { background: transparent; color: var(--muted); border: 0; border-radius: 7px; padding: 0.5rem; cursor: pointer; font-weight: 600; }
+.scene-tabs button[aria-pressed="true"] { background: var(--panel-2); color: var(--green); }
+.scene-tabs button:focus-visible { outline: 2px solid var(--green); }
+.sim-auto { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin: 0.75rem 0; font-size: 0.9rem; }
+.sim-item .auto-tag { font-size: 0.7rem; color: var(--muted); border: 1px solid var(--border); border-radius: 999px; padding: 0 0.4rem; margin-left: 0.35rem; }
+.meter-badge { display: inline-block; font-size: 0.75rem; color: var(--muted); border: 1px solid var(--border); border-radius: 999px; padding: 0 0.5rem; }
+.sim-presets { display: flex; gap: 0.25rem; }
+.sim-presets button { background: transparent; color: var(--muted); border: 1px solid var(--border); border-radius: 999px; padding: 0.15rem 0.5rem; font: inherit; font-size: 0.75rem; cursor: pointer; }
+.sim-presets button:hover { color: var(--text); }
+@media (max-width: 720px) { .sim-presets { display: none; } }

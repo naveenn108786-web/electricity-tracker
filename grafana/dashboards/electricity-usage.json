@@ -6,7 +6,7 @@
   ],
   "timezone": "utc",
   "schemaVersion": 39,
-  "version": 1,
+  "version": 2,
   "editable": false,
   "time": {
     "from": "now-30d",
@@ -40,7 +40,7 @@
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT COALESCE(SUM(kwh), 0) AS \"Total kWh\"\nFROM readings\nWHERE $__timeFilter(timestamp)"
+          "rawSql": "SELECT COALESCE(SUM(kwh), 0) AS \"Total kWh\"\nFROM readings\nWHERE $__timeFilter(timestamp)\n  AND source IN ($source)"
         }
       ],
       "fieldConfig": {
@@ -102,7 +102,7 @@
           "editorMode": "code",
           "format": "time_series",
           "rawQuery": true,
-          "rawSql": "SELECT\n  $__timeGroupAlias(timestamp, '1d', 0),\n  SUM(kwh) AS \"kWh\"\nFROM readings\nWHERE $__timeFilter(timestamp)\nGROUP BY 1\nORDER BY 1"
+          "rawSql": "SELECT\n  $__timeGroupAlias(timestamp, '1d', 0),\n  SUM(kwh) AS \"kWh\"\nFROM readings\nWHERE $__timeFilter(timestamp)\n  AND source IN ($source)\nGROUP BY 1\nORDER BY 1"
         }
       ],
       "fieldConfig": {
@@ -167,7 +167,7 @@
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT\n  COALESCE(a.name, '(no appliance)') AS appliance,\n  SUM(r.kwh) AS \"kWh\"\nFROM readings r\nLEFT JOIN appliances a ON a.id = r.appliance_id\nWHERE $__timeFilter(r.timestamp)\nGROUP BY appliance\nORDER BY 2 DESC"
+          "rawSql": "SELECT\n  COALESCE(a.name, '(no appliance)') AS appliance,\n  SUM(r.kwh) AS \"kWh\"\nFROM readings r\nLEFT JOIN appliances a ON a.id = r.appliance_id\nWHERE $__timeFilter(r.timestamp)\n  AND r.source IN ($source)\nGROUP BY appliance\nORDER BY 2 DESC"
         }
       ],
       "fieldConfig": {
@@ -208,6 +208,120 @@
         },
         "barWidth": 0.7
       }
+    },
+    {
+      "id": 4,
+      "type": "piechart",
+      "title": "Usage by source (scene)",
+      "gridPos": {
+        "x": 0,
+        "y": 18,
+        "w": 24,
+        "h": 9
+      },
+      "datasource": {
+        "type": "mysql",
+        "uid": "electricity-mysql"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "mysql",
+            "uid": "electricity-mysql"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT\n  source,\n  SUM(kwh) AS \"kWh\"\nFROM readings\nWHERE $__timeFilter(timestamp)\n  AND source IN ($source)\nGROUP BY source\nORDER BY 2 DESC"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "kwatth",
+          "decimals": 2
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "sum"
+          ],
+          "fields": "",
+          "values": true
+        },
+        "pieType": "donut",
+        "legend": {
+          "showLegend": true,
+          "displayMode": "table",
+          "placement": "right",
+          "values": [
+            "value",
+            "percent"
+          ]
+        },
+        "tooltip": {
+          "mode": "single"
+        },
+        "displayLabels": [
+          "name"
+        ]
+      }
     }
-  ]
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "source",
+        "label": "Source",
+        "type": "custom",
+        "multi": true,
+        "includeAll": true,
+        "query": "manual,simulated,3d,3d-office,3d-factory",
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "options": [
+          {
+            "selected": true,
+            "text": "All",
+            "value": "$__all"
+          },
+          {
+            "selected": false,
+            "text": "manual",
+            "value": "manual"
+          },
+          {
+            "selected": false,
+            "text": "simulated",
+            "value": "simulated"
+          },
+          {
+            "selected": false,
+            "text": "3d",
+            "value": "3d"
+          },
+          {
+            "selected": false,
+            "text": "3d-office",
+            "value": "3d-office"
+          },
+          {
+            "selected": false,
+            "text": "3d-factory",
+            "value": "3d-factory"
+          }
+        ],
+        "description": "manual = typed in, simulated = seed script, 3d / 3d-office / 3d-factory = 3D simulator scenes"
+      }
+    ]
+  }
 }
