@@ -56,7 +56,10 @@ def db_config():
     try:
         _connect(cfg).close()
     except Exception as exc:
-        pytest.skip(f"MySQL not reachable ({exc}); run tests with docker compose")
+        msg = f"MySQL not reachable ({exc}); run tests with docker compose"
+        if os.environ.get("REQUIRE_DB") == "1":  # set in CI
+            pytest.fail(msg)
+        pytest.skip(msg)
     return cfg
 
 
