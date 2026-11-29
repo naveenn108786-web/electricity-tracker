@@ -3,6 +3,9 @@
 [![CI](https://github.com/naveenn108786-web/electricity-tracker/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/naveenn108786-web/electricity-tracker/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/python-3.12-blue)
 ![Docker](https://img.shields.io/badge/docker-compose-2496ED)
+[![Live on Render](https://img.shields.io/badge/live%20demo-Render-46E3B7?logo=render&logoColor=white)](https://electricity-tracker-zcen.onrender.com)
+
+**Live demo:** <https://electricity-tracker-zcen.onrender.com> (free plan: the first visit after 15 idle minutes takes about a minute to wake up)
 
 This is a web app to record, understand and reduce household and workplace electricity use. It has the following parts:
 
@@ -162,6 +165,8 @@ docker compose run --rm web pytest
 - Without a database they are skipped, except in CI, where they must run.
 
 ## Deploy
+
+The app is live at **<https://electricity-tracker-zcen.onrender.com>**. Its health check is at [`/healthz`](https://electricity-tracker-zcen.onrender.com/healthz).
 
 See **[docs/DEPLOY.md](docs/DEPLOY.md)** for step-by-step instructions covering the free TiDB Cloud database, the Render Blueprint, the env vars, how to verify the deploy and how to roll back.
 
