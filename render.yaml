@@ -1,0 +1,42 @@
+# Render Blueprint: https://render.com/docs/blueprint-spec
+# Creates the Flask web service from the Dockerfile. The database is an
+# external managed MySQL (see docs/DEPLOY.md). Prometheus and Grafana stay
+# local (docker compose); they are not deployed to Render.
+#
+# Values marked `sync: false` are secrets: Render asks for them once when the
+# Blueprint is created, and they are never stored in this file.
+services:
+  - type: web
+    name: electricity-tracker
+    runtime: docker
+    plan: free
+    region: singapore            # closest Render region to India
+    branch: main
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /healthz
+    # Deploy a new commit on main only after GitHub Actions CI has passed.
+    autoDeployTrigger: checksPass
+    envVars:
+      # --- Secrets (entered in the Render dashboard) ---
+      - key: SECRET_KEY            # 32+ random characters
+        sync: false
+      - key: DB_HOST               # e.g. gateway01.ap-southeast-1.prod.aws.tidbcloud.com
+        sync: false
+      - key: DB_USER               # e.g. 4abcDEF.root (TiDB adds a prefix)
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: METRICS_TOKEN         # protects /metrics in production
+        sync: false
+      # --- Plain settings ---
+      - key: DB_PORT
+        value: "4000"              # TiDB Cloud; use your provider's port
+      - key: DB_NAME
+        value: electricity_tracker
+      - key: DB_SSL
+        value: "1"                 # managed MySQL needs TLS
+      - key: APP_TIMEZONE
+        value: Asia/Kolkata
+      - key: WEB_WORKERS
+        value: "2"                 # fits the free plan's 512 MB

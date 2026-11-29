@@ -5,27 +5,68 @@ import os
 from flask import Flask
 
 
+def _env(*names, default=""):
+    """First non-empty environment variable out of `names`."""
+    for name in names:
+        value = os.environ.get(name)
+        if value:
+            return value
+    return default
+
+
+def _flag(name, default=False):
+    value = os.environ.get(name)
+    if value is None or value == "":
+        return default
+    return value.strip().lower() in ("1", "true", "yes", "on")
+
+
+def is_production():
+    """True on Render (it sets RENDER=true) or when APP_ENV=production."""
+    return _flag("RENDER") or os.environ.get("APP_ENV", "").lower() == "production"
+
+
 def create_app(test_config=None):
     app = Flask(__name__)
+    production = is_production()
 
     # All secrets come from environment variables (see .env.example).
+    # DB_NAME / DB_USER / DB_PASSWORD are used for an external database
+    # (Render); docker compose sets the MYSQL_* names instead.
     app.config.update(
         SECRET_KEY=os.environ.get("SECRET_KEY"),
-        DB_HOST=os.environ.get("DB_HOST", "localhost"),
-        DB_PORT=int(os.environ.get("DB_PORT", "3306")),
-        DB_NAME=os.environ.get("MYSQL_DATABASE", ""),
-        DB_USER=os.environ.get("MYSQL_USER", ""),
-        DB_PASSWORD=os.environ.get("MYSQL_PASSWORD", ""),
+        DB_HOST=_env("DB_HOST", default="localhost"),
+        DB_PORT=int(_env("DB_PORT", default="3306")),
+        DB_NAME=_env("DB_NAME", "MYSQL_DATABASE"),
+        DB_USER=_env("DB_USER", "MYSQL_USER"),
+        DB_PASSWORD=_env("DB_PASSWORD", "MYSQL_PASSWORD"),
+        DB_SSL=_flag("DB_SSL"),
+        DB_SSL_CA=os.environ.get("DB_SSL_CA", ""),   # PEM text or a file path
+        METRICS_TOKEN=os.environ.get("METRICS_TOKEN", ""),
         APP_TIMEZONE=os.environ.get("APP_TIMEZONE", "Asia/Kolkata"),
+        PRODUCTION=production,
         INIT_DB_ON_START=True,
         SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SAMESITE="Lax",
+        # Cookies only over HTTPS when deployed (Render serves HTTPS).
+        SESSION_COOKIE_SECURE=_flag("SESSION_COOKIE_SECURE", default=production),
+        PREFERRED_URL_SCHEME="https" if production else "http",
+        DEBUG=False,
     )
     if test_config:
         app.config.update(test_config)
 
-    if not app.config["SECRET_KEY"]:
+    secret = app.config["SECRET_KEY"]
+    if not secret:
         raise RuntimeError("SECRET_KEY environment variable is not set")
+    if app.config["PRODUCTION"] and (len(secret) < 32 or secret.startswith("change-me")):
+        raise RuntimeError("SECRET_KEY is too weak for production: use 32+ random characters")
+
+    if app.config["PRODUCTION"]:
+        # Render's proxy terminates HTTPS; trust its X-Forwarded-* headers
+        # (one hop) so url_for() and redirects use https.
+        from werkzeug.middleware.proxy_fix import ProxyFix
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 
     from . import db, metrics, security
     metrics.init_app(app)   # first, so request timing covers the other hooks
@@ -45,10 +86,14 @@ def create_app(test_config=None):
         app.register_blueprint(blueprint)
 
     if app.config["INIT_DB_ON_START"]:
+        # Creates any missing tables. If the database isn't reachable yet
+        # (e.g. a free cloud DB waking up), the app still starts and
+        # db.ensure_schema() retries on later requests.
         try:
             with app.app_context():
                 db.init_db()
-        except Exception as exc:  # app still starts; /health shows the problem
+            app.extensions["schema_ready"] = True
+        except Exception as exc:  # /healthz shows the problem
             logging.getLogger(__name__).warning("Database init failed: %s", exc)
 
     return app

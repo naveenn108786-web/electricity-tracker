@@ -14,12 +14,16 @@ registry is used, so the same code works everywhere.
 
 Safe to expose
 --------------
+In production set METRICS_TOKEN; /metrics then needs that token (see
+_authorized). Locally it is open so the compose Prometheus can scrape it.
+
 Labels are limited to: HTTP method, the URL *rule* (e.g.
 "/appliances/<int:appliance_id>/edit", never the real path or query string),
 status code, reading source, alert kind and login result. No user ids,
 names, emails, IPs or config values are ever used as labels or values.
 DB status and recorded kWh are aggregate numbers computed at scrape time.
 """
+import hmac
 import os
 import time
 
@@ -29,6 +33,7 @@ from prometheus_client import (CONTENT_TYPE_LATEST, REGISTRY, CollectorRegistry,
                                Counter, Histogram, generate_latest)
 from prometheus_client.core import GaugeMetricFamily
 
+from .db import connect_args
 from .scenes import SCENE_SOURCES
 
 MULTIPROC = bool(os.environ.get("PROMETHEUS_MULTIPROC_DIR"))
@@ -71,11 +76,8 @@ class DatabaseCollector:
                                 "Total kWh stored in the readings table, by source.",
                                 labels=["source"])
         try:
-            cfg = current_app.config
-            conn = pymysql.connect(host=cfg["DB_HOST"], port=cfg["DB_PORT"],
-                                   user=cfg["DB_USER"], password=cfg["DB_PASSWORD"],
-                                   database=cfg["DB_NAME"], connect_timeout=2,
-                                   read_timeout=5)
+            conn = pymysql.connect(**connect_args(current_app.config),
+                                   connect_timeout=2, read_timeout=5)
             try:
                 with conn.cursor() as cur:
                     cur.execute("SELECT source, COALESCE(SUM(kwh), 0) FROM readings GROUP BY source")
@@ -108,8 +110,23 @@ def _registry():
     return registry
 
 
+def _authorized():
+    """With METRICS_TOKEN set (production), require it as
+    `Authorization: Bearer <token>` or `?token=<token>`. Without it, /metrics
+    stays open for the local docker compose Prometheus."""
+    expected = current_app.config.get("METRICS_TOKEN") or ""
+    if not expected:
+        return True
+    header = request.headers.get("Authorization", "")
+    sent = header[7:].strip() if header.startswith("Bearer ") else request.args.get("token", "")
+    return hmac.compare_digest(sent.encode(), expected.encode())
+
+
 @bp.route("/metrics")
 def metrics():
+    if not _authorized():
+        return Response("Unauthorized\n", status=401, mimetype="text/plain",
+                        headers={"WWW-Authenticate": 'Bearer realm="metrics"'})
     return Response(generate_latest(_registry()), mimetype=CONTENT_TYPE_LATEST)
 
 

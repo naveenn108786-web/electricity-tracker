@@ -5,8 +5,10 @@ The two hooks keep Prometheus multiprocess metrics correct; see app/metrics.py.
 import glob
 import os
 
-bind = "0.0.0.0:5000"
-workers = int(os.environ.get("WEB_WORKERS", "2"))
+# Render tells the app which port to listen on through $PORT; locally 5000.
+bind = f"0.0.0.0:{os.environ.get('PORT') or '5000'}"
+workers = int(os.environ.get("WEB_WORKERS") or "2")
+timeout = 60
 accesslog = "-"
 
 

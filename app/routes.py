@@ -1,4 +1,4 @@
-from flask import Blueprint, g, jsonify, redirect, url_for
+from flask import Blueprint, current_app, g, jsonify, redirect, url_for
 
 from .db import get_connection
 
@@ -26,5 +26,27 @@ def health():
         return jsonify(status="ok", database="connected",
                        mysql_version=row["version"]), 200
     except Exception as exc:  # report the failure instead of crashing
-        return jsonify(status="error", database="unreachable",
-                       detail=str(exc)), 503
+        body = dict(status="error", database="unreachable")
+        if not current_app.config["PRODUCTION"]:
+            body["detail"] = str(exc)   # never shown publicly in production
+        return jsonify(body), 503
+
+
+@bp.route("/healthz")
+def healthz():
+    """Health check for Render: 200 when the app can query MySQL, else 503.
+    Gives no details, so it is safe to leave public."""
+    try:
+        conn = get_connection()
+        try:
+            with conn.cursor() as cur:
+                cur.execute("SELECT 1")
+        finally:
+            conn.close()
+        body, status = dict(status="ok", database="up"), 200
+    except Exception:
+        body, status = dict(status="error", database="down"), 503
+    resp = jsonify(body)
+    resp.status_code = status
+    resp.headers["Cache-Control"] = "no-store"
+    return resp

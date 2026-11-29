@@ -1,21 +1,47 @@
 """MySQL helpers: one connection per request, plus schema setup."""
+import logging
 import os
+import ssl
+import time
+from functools import lru_cache
 
 import pymysql
 from flask import current_app, g
 
 SCHEMA_FILE = os.path.join(os.path.dirname(__file__), "..", "db", "init.sql")
+log = logging.getLogger(__name__)
+
+
+@lru_cache(maxsize=4)
+def _ssl_context(ca=""):
+    """TLS that verifies the server certificate and host name.
+
+    Uses the system CA store (enough for TiDB Cloud and most managed
+    MySQL). DB_SSL_CA can add a provider's own CA, as PEM text or a path.
+    """
+    ctx = ssl.create_default_context()
+    ctx.minimum_version = ssl.TLSVersion.TLSv1_2
+    if ca:
+        if "BEGIN CERTIFICATE" in ca:
+            ctx.load_verify_locations(cadata=ca)
+        else:
+            ctx.load_verify_locations(cafile=ca)
+    return ctx
+
+
+def connect_args(cfg):
+    """pymysql.connect() arguments for an app config (shared with /metrics)."""
+    args = dict(host=cfg["DB_HOST"], port=cfg["DB_PORT"], user=cfg["DB_USER"],
+                password=cfg["DB_PASSWORD"], database=cfg["DB_NAME"])
+    if cfg.get("DB_SSL"):
+        args["ssl"] = _ssl_context(cfg.get("DB_SSL_CA", ""))
+    return args
 
 
 def get_connection():
     """Open a new connection using the app config."""
-    cfg = current_app.config
     return pymysql.connect(
-        host=cfg["DB_HOST"],
-        port=cfg["DB_PORT"],
-        user=cfg["DB_USER"],
-        password=cfg["DB_PASSWORD"],
-        database=cfg["DB_NAME"],
+        **connect_args(current_app.config),
         connect_timeout=5,
         autocommit=True,
         cursorclass=pymysql.cursors.DictCursor,
@@ -76,6 +102,12 @@ def init_db():
     conn = get_connection()
     try:
         with conn.cursor(pymysql.cursors.Cursor) as cur:
+            # Several gunicorn workers start at once: let one set up the
+            # schema (and the default tariff rows) while the others wait.
+            try:
+                cur.execute("SELECT GET_LOCK('electricity_tracker_init', 30)")
+            except pymysql.MySQLError:
+                pass
             for stmt in statements:
                 cur.execute(stmt)
             for check, change in MIGRATIONS:
@@ -88,8 +120,30 @@ def init_db():
             from .scenes import sync_catalog
             sync_catalog(cur)
     finally:
-        conn.close()
+        conn.close()   # also releases the lock
+
+
+RETRY_SECONDS = 30
+
+
+def ensure_schema():
+    """Before each request: if startup couldn't create the tables, retry
+    (at most every 30 seconds) until it works."""
+    app = current_app._get_current_object()
+    if not app.config["INIT_DB_ON_START"] or app.extensions.get("schema_ready"):
+        return
+    now = time.monotonic()
+    if now - app.extensions.get("schema_last_try", -RETRY_SECONDS) < RETRY_SECONDS:
+        return
+    app.extensions["schema_last_try"] = now
+    try:
+        init_db()
+        app.extensions["schema_ready"] = True
+        log.info("Database schema ready.")
+    except Exception as exc:
+        log.warning("Database init failed again: %s", exc)
 
 
 def init_app(app):
+    app.before_request(ensure_schema)
     app.teardown_appcontext(close_db)
