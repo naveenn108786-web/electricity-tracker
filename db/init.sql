@@ -8,6 +8,7 @@ CREATE TABLE IF NOT EXISTS users (
     email         VARCHAR(255)  NOT NULL UNIQUE,
     password_hash VARCHAR(255)  NOT NULL,
     role          ENUM('user', 'admin') NOT NULL DEFAULT 'user',
+    is_active     BOOLEAN       NOT NULL DEFAULT TRUE,
     created_at    DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
@@ -28,7 +29,7 @@ CREATE TABLE IF NOT EXISTS readings (
     appliance_id INT            NULL,
     timestamp    DATETIME       NOT NULL,
     kwh          DECIMAL(10, 3) NOT NULL,
-    source       ENUM('manual', 'simulated', '3d', '3d-office', '3d-factory') NOT NULL DEFAULT 'manual',
+    source       ENUM('manual', 'simulated', '3d', '3d-office', '3d-factory', 'import') NOT NULL DEFAULT 'manual',
     created_at   DATETIME       NOT NULL DEFAULT CURRENT_TIMESTAMP,
     INDEX idx_readings_user_time (user_id, timestamp),
     CONSTRAINT fk_readings_user FOREIGN KEY (user_id)

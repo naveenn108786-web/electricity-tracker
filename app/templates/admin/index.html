@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Admin{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Admin</h1></div>
+{% include "admin/_tabs.html" %}
+
+<div class="cards cards-4">
+  <div class="card stat">
+    <div class="stat-label">Total users</div>
+    <div class="stat-value">{{ stats.users }}</div>
+    <div class="stat-sub">{{ stats.admins }} admin{{ 's' if stats.admins != 1 }}{% if stats.inactive %}, {{ stats.inactive }} deactivated{% endif %}</div>
+  </div>
+  <div class="card stat">
+    <div class="stat-label">Total readings</div>
+    <div class="stat-value">{{ "{:,}".format(stats.readings) }}</div>
+    <div class="stat-sub">All users, all sources</div>
+  </div>
+  <div class="card stat">
+    <div class="stat-label">Total energy recorded</div>
+    <div class="stat-value">{{ "{:,.2f}".format(stats.kwh) }} <span>kWh</span></div>
+    <div class="stat-sub">Sum of every reading</div>
+  </div>
+  <div class="card stat {{ 'stat-amber' if stats.alerts_today }}">
+    <div class="stat-label">Alerts fired today</div>
+    <div class="stat-value">{{ stats.alerts_today }}</div>
+    <div class="stat-sub">{{ today.strftime('%d %b %Y') }}</div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Readings by source</h2>
+  {% if by_source %}
+  <table class="table">
+    <thead><tr><th>Source</th><th class="num">Readings</th><th class="num">kWh</th></tr></thead>
+    <tbody>
+      {% for s in by_source %}
+      <tr><td><span class="badge">{{ s.source }}</span></td><td class="num">{{ "{:,}".format(s.n) }}</td><td class="num">{{ "{:,.2f}".format(s.kwh) }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty"><p>No readings yet.</p></div>
+  {% endif %}
+</div>
+{% endblock %}

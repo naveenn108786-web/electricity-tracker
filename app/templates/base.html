@@ -21,6 +21,9 @@
       <a href="{{ url_for('simulator.index') }}" class="{{ 'active' if ep.startswith('simulator.') }}">3D Simulator</a>
       <a href="{{ url_for('appliances.index') }}" class="{{ 'active' if ep.startswith('appliances.') }}">Appliances &amp; limits</a>
       <a href="{{ url_for('tariff.index') }}" class="{{ 'active' if ep.startswith('tariff.') }}">Tariff</a>
+      {% if g.user.role == 'admin' %}
+      <a href="{{ url_for('admin.index') }}" class="{{ 'active' if ep.startswith('admin.') }}">Admin</a>
+      {% endif %}
     </nav>
     <div class="sidebar-footer">
       <div class="muted">Signed in as</div>

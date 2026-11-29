@@ -30,9 +30,21 @@ The 3D simulator lets students try "what if I switch the AC off at night?" witho
 ## Features
 
 - **Accounts:** register, log in and log out. Passwords are hashed and every form is CSRF-protected.
-- **Readings:** add readings by hand, list them and filter them. A JSON API (`POST /api/readings`) is used by the simulator.
+- **Readings:** add readings by hand, and list them filtered by source and date range. A JSON API (`POST /api/readings`) is used by the simulator.
+- **CSV export and import:**
+  - **Export CSV** downloads your readings (`date, time, appliance, kWh, source`) with the filters you picked.
+  - **Import CSV** uploads a file in the same format, up to 1 MB. Every row is checked first. If any row is wrong, nothing is saved and the page lists each bad line and why. Imported readings get the source `import`.
 - **Dashboard:** today's kWh, this month's kWh, the estimated bill and the top appliance.
-- **Bill calculation:** editable slab tariffs (Indian domestic rates by default). Only admins can edit them.
+- **Energy-saving tips:** three personal tips on the dashboard, from simple rules you can check by hand (no AI):
+  - how close you are to your limits;
+  - your top appliance, and the ₹ saved by using it 1 hour less a day, priced with the real slab tariff;
+  - how much of your usage falls in the 6–10 PM peak;
+  - this month against the same days last month.
+- **Bill calculation:** slab tariffs with Indian domestic rates by default. Bills always use the current slabs.
+- **Admin area** (`/admin`, admins only; everyone else gets 403):
+  - an overview of total users, readings, kWh and alerts fired today;
+  - user management: make or remove admins, and deactivate or reactivate accounts (admins can't demote or deactivate themselves);
+  - a tariff editor that checks rates are above 0 and upper limits keep increasing.
 - **Appliance manager:** shows appliances grouped by room and scene.
 - **Limits and alerts:** daily and monthly kWh limits. Each limit alert fires at most once per period, and users can dismiss it.
 - **3D simulator (Three.js):**
@@ -49,8 +61,6 @@ The 3D simulator lets students try "what if I switch the AC off at night?" witho
   - The database schema sets itself up automatically, and every setting comes from env vars.
 
 ## Screenshots
-
-> Add the images to [`docs/screenshots/`](docs/screenshots/) with these file names.
 
 | Dashboard | 3D simulator |
 |---|---|
@@ -204,7 +214,10 @@ electricity-tracker/
 │   ├── api.py                JSON API used by the simulator
 │   ├── dashboard.py          stat cards and alerts
 │   ├── appliances.py         appliance manager and limits
-│   ├── tariff.py             slab tariff page (admin)
+│   ├── tariff.py             slab tariff page (read-only)
+│   ├── admin.py              admin overview, users, tariff editor
+│   ├── csvio.py              CSV export/import (validation)
+│   ├── tips.py               energy-saving tip rules
 │   ├── usage.py              kWh totals, bill, limit checks
 │   ├── scenes.py             3D scene and appliance catalog
 │   ├── simulator.py          3D simulator page

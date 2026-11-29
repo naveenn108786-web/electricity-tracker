@@ -3,6 +3,7 @@ from decimal import Decimal
 
 from flask import Blueprint, flash, g, redirect, render_template, url_for
 
+from . import tips as tips_mod
 from . import usage
 from .auth import login_required
 from .timeutil import local_today
@@ -40,6 +41,7 @@ def index():
         projected_kwh=projected_kwh.quantize(Decimal("0.01")),
         top=usage.top_appliance(uid, today),
         alerts=usage.unseen_alerts(uid),
+        tips=tips_mod.build_tips(tips_mod.gather_stats(uid, today)),
     )
 
 

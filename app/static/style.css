@@ -217,3 +217,31 @@ h2 { font-size: 1.1rem; margin: 0 0 0.75rem; }
 .sim-presets button { background: transparent; color: var(--muted); border: 1px solid var(--border); border-radius: 999px; padding: 0.15rem 0.5rem; font: inherit; font-size: 0.75rem; cursor: pointer; }
 .sim-presets button:hover { color: var(--text); }
 @media (max-width: 720px) { .sim-presets { display: none; } }
+
+/* Step 8: admin, CSV, tips */
+.admin-tabs { display: inline-flex; gap: 0.25rem; background: var(--bg); border: 1px solid var(--border);
+  border-radius: 10px; padding: 0.25rem; margin-bottom: 1rem; }
+.admin-tabs a { color: var(--muted); text-decoration: none; font-weight: 600; padding: 0.45rem 0.9rem; border-radius: 7px; }
+.admin-tabs a:hover { color: var(--text); }
+.admin-tabs a.active { background: var(--panel-2); color: var(--green); }
+.badge-admin { color: var(--green); }
+.badge-off { color: var(--red, #f87171); }
+.row-muted td { opacity: 0.6; }
+.row-actions form { margin: 0; }
+.filter-bar { flex-wrap: wrap; }
+.filter-bar input[type=date] { background: var(--panel); color: var(--text); border: 1px solid var(--border);
+  border-radius: 8px; padding: 0.4rem 0.5rem; font: inherit; color-scheme: dark; }
+.filter-bar .spacer { flex: 1; }
+.import-form { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+.import-form input[type=file] { color: var(--muted); font: inherit; max-width: 100%; }
+.import-errors { margin: 0.75rem 0 0; padding-left: 1.2rem; color: var(--text); }
+.import-errors li { margin: 0.2rem 0; }
+.tips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-top: 0.75rem; }
+.tip { border: 1px solid var(--border); border-left-width: 4px; border-radius: 10px; padding: 0.85rem 1rem; background: var(--bg); }
+.tip-warn { border-left-color: var(--amber, #fbbf24); }
+.tip-good { border-left-color: var(--green); }
+.tip-info { border-left-color: var(--blue, #60a5fa); }
+.tip-title { font-weight: 700; margin-bottom: 0.3rem; }
+.tip-text { color: var(--muted); font-size: 0.92rem; line-height: 1.45; }
+.tip-why { margin-top: 0.4rem; font-size: 0.8rem; color: var(--muted); opacity: 0.8; }
+@media (max-width: 900px) { .tips { grid-template-columns: 1fr; } }

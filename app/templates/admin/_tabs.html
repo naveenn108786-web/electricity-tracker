@@ -1,0 +1,6 @@
+{% set ep = request.endpoint or '' %}
+<nav class="admin-tabs" aria-label="Admin sections">
+  <a href="{{ url_for('admin.index') }}" class="{{ 'active' if ep == 'admin.index' }}">Overview</a>
+  <a href="{{ url_for('admin.users') }}" class="{{ 'active' if ep in ('admin.users', 'admin.set_admin', 'admin.set_active') }}">Users</a>
+  <a href="{{ url_for('admin.tariff') }}" class="{{ 'active' if ep == 'admin.tariff' }}">Tariff</a>
+</nav>

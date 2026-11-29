@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Tariff · Admin{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Admin</h1></div>
+{% include "admin/_tabs.html" %}
+
+<div class="card narrow-wide">
+  <h2>Edit slab tariff</h2>
+  <p class="muted">Each slab charges the monthly units above the previous slab's upper limit, up to its own
+    upper limit. Leave the last upper limit blank to mean "and above". Rates must be greater than 0 and
+    upper limits must keep increasing. Saved rates apply to every bill straight away.</p>
+  <form method="post" class="form" id="tariff-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <table class="table">
+      <thead><tr><th>Slab</th><th>Upper limit (kWh)</th><th>Rate (₹/kWh)</th><th></th></tr></thead>
+      <tbody id="slab-rows">
+        {% for r in rows %}
+        <tr>
+          <td class="slab-no">{{ loop.index }}</td>
+          <td><input type="number" name="to_unit" step="0.01" min="0.01" value="{{ r.to_unit }}" placeholder="and above" aria-label="Upper limit for slab {{ loop.index }}"></td>
+          <td><input type="number" name="rate" step="0.01" min="0.01" value="{{ r.rate }}" required aria-label="Rate for slab {{ loop.index }}"></td>
+          <td><button type="button" class="btn btn-ghost btn-sm remove-slab">Remove</button></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <div class="actions">
+      <button type="button" class="btn btn-ghost" id="add-slab">+ Add slab</button>
+      <button type="submit" class="btn btn-primary">Save tariff</button>
+    </div>
+  </form>
+</div>
+<script>
+  (function () {
+    var rows = document.getElementById('slab-rows');
+    function renumber() {
+      rows.querySelectorAll('tr').forEach(function (tr, i) { tr.querySelector('.slab-no').textContent = i + 1; });
+    }
+    rows.addEventListener('click', function (e) {
+      if (e.target.classList.contains('remove-slab')) { e.target.closest('tr').remove(); renumber(); }
+    });
+    document.getElementById('add-slab').addEventListener('click', function () {
+      var tr = document.createElement('tr');
+      tr.innerHTML = '<td class="slab-no"></td>' +
+        '<td><input type="number" name="to_unit" step="0.01" min="0.01" placeholder="and above"></td>' +
+        '<td><input type="number" name="rate" step="0.01" min="0.01" required></td>' +
+        '<td><button type="button" class="btn btn-ghost btn-sm remove-slab">Remove</button></td>';
+      rows.appendChild(tr); renumber();
+    });
+  })();
+</script>
+{% endblock %}

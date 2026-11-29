@@ -16,6 +16,7 @@ def index():
 @bp.route("/", methods=["POST"])
 @admin_required
 def update():
+    """Older from/to/rate form (kept for scripts); the page now lives at /admin/tariff."""
     rows = list(zip(request.form.getlist("from_unit"),
                     request.form.getlist("to_unit"),
                     request.form.getlist("rate")))
@@ -24,7 +25,7 @@ def update():
         for e in errors:
             flash(e, "error")
         # Show what was typed so it can be fixed.
-        return render_template("tariff.html", slabs=slabs or usage.load_slabs()), 400
+        return render_template("tariff.html", slabs=usage.load_slabs()), 400
     usage.save_slabs(slabs)
     flash("Tariff saved.", "success")
     return redirect(url_for("tariff.index"))

@@ -35,9 +35,10 @@ def load_logged_in_user():
     user_id = session.get("user_id")
     g.user = None
     if user_id is not None:
-        g.user = query("SELECT id, name, email, role FROM users WHERE id = %s",
+        g.user = query("SELECT id, name, email, role, is_active FROM users WHERE id = %s",
                        (user_id,), one=True)
-        if g.user is None:  # user was deleted
+        if g.user is None or not g.user["is_active"]:  # deleted or deactivated
+            g.user = None
             session.clear()
 
 
@@ -99,9 +100,14 @@ def login():
     if request.method == "POST":
         email = request.form.get("email", "").strip().lower()
         password = request.form.get("password", "")
-        user = query("SELECT id, password_hash FROM users WHERE email = %s",
+        user = query("SELECT id, password_hash, is_active FROM users WHERE email = %s",
                      (email,), one=True)
-        if user and check_password_hash(user["password_hash"], password):
+        valid = bool(user) and check_password_hash(user["password_hash"], password)
+        if valid and not user["is_active"]:
+            LOGINS.labels("failure").inc()
+            flash("This account has been deactivated. Contact an administrator.", "error")
+            return render_template("auth/login.html", email=email), 403
+        if valid:
             session.clear()
             session["user_id"] = user["id"]
             LOGINS.labels("success").inc()

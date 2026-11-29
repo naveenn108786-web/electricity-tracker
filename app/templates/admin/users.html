@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Users · Admin{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Admin</h1></div>
+{% include "admin/_tabs.html" %}
+
+<div class="card">
+  <h2>Users <span class="count">{{ users|length }}</span></h2>
+  <p class="muted">Deactivated users can't log in, and are logged out at once. Their readings are kept.
+    You can't remove your own admin rights or deactivate yourself.</p>
+  <table class="table">
+    <thead><tr><th>Name</th><th>Email</th><th>Joined</th><th class="num">Readings</th><th>Admin</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+      {% for u in users %}
+      {% set me = u.id == g.user.id %}
+      <tr class="{{ 'row-muted' if not u.is_active }}">
+        <td>{{ u.name }}{% if me %} <span class="muted">(you)</span>{% endif %}</td>
+        <td>{{ u.email }}</td>
+        <td>{{ u.created_at.strftime('%d %b %Y') }}</td>
+        <td class="num">{{ "{:,}".format(u.readings) }}</td>
+        <td>{% if u.role == 'admin' %}<span class="badge badge-admin">Yes</span>{% else %}No{% endif %}</td>
+        <td>{% if u.is_active %}Active{% else %}<span class="badge badge-off">Deactivated</span>{% endif %}</td>
+        <td class="row-actions">
+          {% if not me %}
+          <form method="post" action="{{ url_for('admin.set_admin', user_id=u.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="admin" value="{{ '0' if u.role == 'admin' else '1' }}">
+            <button type="submit" class="btn btn-ghost btn-sm">{{ 'Remove admin' if u.role == 'admin' else 'Make admin' }}</button>
+          </form>
+          <form method="post" action="{{ url_for('admin.set_active', user_id=u.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="active" value="{{ '0' if u.is_active else '1' }}">
+            {% if u.is_active %}
+            <button type="submit" class="btn btn-danger btn-sm">Deactivate</button>
+            {% else %}
+            <button type="submit" class="btn btn-ghost btn-sm">Reactivate</button>
+            {% endif %}
+          </form>
+          {% else %}<span class="muted">—</span>{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -5,7 +5,7 @@ from decimal import Decimal, InvalidOperation
 
 import pymysql
 
-from .db import execute, query
+from .db import execute, query, transaction
 from .timeutil import local_now
 
 ZERO = Decimal("0")
@@ -80,11 +80,60 @@ def validate_slabs(rows):
     return slabs, errors
 
 
+MAX_RATE = Decimal("1000")
+
+
+def validate_tariff_rows(rows):
+    """Admin tariff form: rows of (upper limit, rate) strings, in order.
+
+    Each slab starts where the previous one ends (the first at 0). Rules:
+    rates > 0, upper limits > 0 and strictly increasing, and only the last
+    slab is open-ended (blank upper limit = "and above").
+    Returns (slabs, errors); slabs use the from_unit/to_unit/rate shape.
+    """
+    rows = [r for r in rows if any((v or "").strip() for v in r)]
+    if not rows:
+        return [], ["Add at least one slab."]
+    errors, slabs, low = [], [], ZERO
+    last = len(rows)
+    for i, (raw_upper, raw_rate) in enumerate(rows, start=1):
+        raw_upper, raw_rate = (raw_upper or "").strip(), (raw_rate or "").strip()
+        high = rate = None
+        try:
+            rate = Decimal(raw_rate)
+            if not rate.is_finite() or rate <= 0:
+                errors.append(f"Slab {i}: rate must be greater than 0.")
+            elif rate > MAX_RATE:
+                errors.append(f"Slab {i}: rate looks too high (max ₹{MAX_RATE}/kWh).")
+        except InvalidOperation:
+            errors.append(f"Slab {i}: rate must be a number.")
+        if raw_upper:
+            try:
+                high = Decimal(raw_upper)
+                if not high.is_finite() or high <= 0:
+                    errors.append(f"Slab {i}: upper limit must be greater than 0.")
+                elif high <= low:
+                    errors.append(f"Slab {i}: upper limit ({high:g}) must be higher than "
+                                  f"the previous slab's ({low:g}).")
+            except InvalidOperation:
+                errors.append(f"Slab {i}: upper limit must be a number.")
+        elif i != last:
+            errors.append(f"Slab {i}: only the last slab can have a blank upper limit.")
+        if i == last and raw_upper:
+            errors.append("Leave the last slab's upper limit blank so every unit is charged.")
+        slabs.append({"from_unit": low, "to_unit": high, "rate": rate})
+        if high is not None and high > low:
+            low = high
+    return slabs, errors
+
+
 def save_slabs(slabs):
-    execute("DELETE FROM tariff_slabs")
-    for s in slabs:
-        execute("INSERT INTO tariff_slabs (from_unit, to_unit, rate) VALUES (%s, %s, %s)",
-                (s["from_unit"], s["to_unit"], s["rate"]))
+    """Replace the tariff in one transaction, so bills never see half of it."""
+    with transaction():
+        execute("DELETE FROM tariff_slabs")
+        for s in slabs:
+            execute("INSERT INTO tariff_slabs (from_unit, to_unit, rate) VALUES (%s, %s, %s)",
+                    (s["from_unit"], s["to_unit"], s["rate"]))
 
 
 # ---------- Totals ----------

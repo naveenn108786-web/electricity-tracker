@@ -3,6 +3,7 @@ import logging
 import os
 import ssl
 import time
+from contextlib import contextmanager
 from functools import lru_cache
 
 import pymysql
@@ -75,6 +76,20 @@ def execute(sql, params=()):
         return cur.lastrowid
 
 
+@contextmanager
+def transaction():
+    """All query()/execute() calls inside run as one unit: either every
+    change is saved, or (on any error) none is."""
+    conn = get_db()
+    conn.begin()
+    try:
+        yield conn
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+
+
 # Changes to tables that already exist (CREATE TABLE IF NOT EXISTS won't
 # touch them). Each entry: (check query returning a row if already done, change).
 MIGRATIONS = [
@@ -89,6 +104,19 @@ MIGRATIONS = [
            AND COLUMN_TYPE LIKE '%%3d-factory%%'""",
         """ALTER TABLE readings MODIFY source
            ENUM('manual', 'simulated', '3d', '3d-office', '3d-factory') NOT NULL DEFAULT 'manual'""",
+    ),
+    (   # step 8: CSV import
+        """SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE()
+           AND TABLE_NAME = 'readings' AND COLUMN_NAME = 'source'
+           AND COLUMN_TYPE LIKE '%%import%%'""",
+        """ALTER TABLE readings MODIFY source
+           ENUM('manual', 'simulated', '3d', '3d-office', '3d-factory', 'import')
+           NOT NULL DEFAULT 'manual'""",
+    ),
+    (   # step 8: admins can deactivate accounts
+        """SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE()
+           AND TABLE_NAME = 'users' AND COLUMN_NAME = 'is_active'""",
+        "ALTER TABLE users ADD COLUMN is_active BOOLEAN NOT NULL DEFAULT TRUE AFTER role",
     ),
 ]
 

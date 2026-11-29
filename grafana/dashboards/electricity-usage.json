@@ -6,7 +6,7 @@
   ],
   "timezone": "utc",
   "schemaVersion": 39,
-  "version": 2,
+  "version": 3,
   "editable": false,
   "time": {
     "from": "now-30d",
@@ -278,7 +278,7 @@
         "type": "custom",
         "multi": true,
         "includeAll": true,
-        "query": "manual,simulated,3d,3d-office,3d-factory",
+        "query": "manual,simulated,3d,3d-office,3d-factory,import",
         "current": {
           "selected": true,
           "text": [
@@ -318,9 +318,14 @@
             "selected": false,
             "text": "3d-factory",
             "value": "3d-factory"
+          },
+          {
+            "selected": false,
+            "text": "import",
+            "value": "import"
           }
         ],
-        "description": "manual = typed in, simulated = seed script, 3d / 3d-office / 3d-factory = 3D simulator scenes"
+        "description": "manual = typed in, simulated = seed script, 3d / 3d-office / 3d-factory = 3D simulator scenes, import = CSV upload"
       }
     ]
   }

@@ -12,18 +12,42 @@
     <option value="">All sources</option>
     {% for s in sources %}<option value="{{ s }}" {{ 'selected' if s == source }}>{{ s }}</option>{% endfor %}
   </select>
+  <label for="from-filter">From</label>
+  <input type="date" id="from-filter" name="from" value="{{ filters.from }}" onchange="this.form.submit()">
+  <label for="to-filter">To</label>
+  <input type="date" id="to-filter" name="to" value="{{ filters.to }}" onchange="this.form.submit()">
   <noscript><button type="submit" class="btn btn-ghost btn-sm">Filter</button></noscript>
+  {% if active %}<a href="{{ url_for('readings.list_readings') }}" class="btn btn-ghost btn-sm">Clear filters</a>{% endif %}
+  <span class="spacer"></span>
+  <a href="{{ url_for('readings.export_csv', **active) }}" class="btn btn-ghost btn-sm" download>Export CSV</a>
 </form>
 
 <div class="cards">
   <div class="card stat">
-    <div class="stat-label">Total usage{{ ' (' ~ source ~ ')' if source }}</div>
+    <div class="stat-label">Total usage{{ ' (filtered)' if active }}</div>
     <div class="stat-value">{{ "%.2f"|format(totals.kwh) }} <span>kWh</span></div>
   </div>
   <div class="card stat">
     <div class="stat-label">Readings logged</div>
     <div class="stat-value">{{ totals.n }}</div>
   </div>
+</div>
+
+<div class="card">
+  <h2>Import from CSV</h2>
+  <p class="muted">Columns: <code>date, time, appliance, kWh</code> (an exported file works as is; its
+    <code>source</code> column is ignored). Dates as YYYY-MM-DD, times as HH:MM, max {{ max_mb }} MB.
+    Every row is checked first: if any row has a problem, nothing is imported. Imported readings get the source <b>import</b>.</p>
+  <form method="post" action="{{ url_for('readings.import_csv') }}" enctype="multipart/form-data" class="import-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="file" name="file" accept=".csv,text/csv" required aria-label="CSV file">
+    <button type="submit" class="btn btn-primary btn-sm">Import CSV</button>
+  </form>
+  {% if import_errors %}
+  <ul class="import-errors" id="import-errors">
+    {% for e in import_errors %}<li>{{ e }}</li>{% endfor %}
+  </ul>
+  {% endif %}
 </div>
 
 <div class="card">
@@ -46,7 +70,7 @@
   </table>
   {% else %}
   <div class="empty">
-    <p>{{ 'No readings from ' ~ source ~ ' yet.' if source else 'No readings yet.' }}</p>
+    <p>{{ 'No readings match these filters.' if active else 'No readings yet.' }}</p>
     <a href="{{ url_for('readings.add_reading') }}" class="btn btn-primary">Add your first reading</a>
   </div>
   {% endif %}

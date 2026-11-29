@@ -66,6 +66,19 @@
   </div>
 </div>
 
+<div class="card" id="tips">
+  <h2>Tips for you</h2>
+  <div class="tips">
+    {% for t in tips %}
+    <div class="tip tip-{{ t.kind }}">
+      <div class="tip-title">{{ t.title }}</div>
+      <div class="tip-text">{{ t.text }}</div>
+      <div class="tip-why">Why: {{ t.why }}</div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
 <div class="card">
   <h2>Bill breakdown, {{ today.strftime('%B %Y') }}</h2>
   {% if breakdown %}

@@ -5,39 +5,6 @@
 <div class="card narrow-wide">
   <p class="muted">Each slab charges the units above <b>From</b> and up to <b>To</b> at its rate.
     The last slab has no <b>To</b>, which means "and above". Defaults are typical Indian domestic rates.</p>
-  {% if g.user.role == 'admin' %}
-  <form method="post" class="form" id="tariff-form">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <table class="table">
-      <thead><tr><th>From (kWh)</th><th>To (kWh)</th><th>Rate (₹/kWh)</th><th></th></tr></thead>
-      <tbody id="slab-rows">
-        {% for s in slabs %}
-        <tr>
-          <td><input type="number" name="from_unit" step="0.01" min="0" value="{{ '%g'|format(s.from_unit|float) }}" required></td>
-          <td><input type="number" name="to_unit" step="0.01" min="0" value="{{ '%g'|format(s.to_unit|float) if s.to_unit is not none else '' }}" placeholder="and above"></td>
-          <td><input type="number" name="rate" step="0.01" min="0" value="{{ '%.2f'|format(s.rate|float) }}" required></td>
-          <td><button type="button" class="btn btn-ghost btn-sm" onclick="this.closest('tr').remove()">Remove</button></td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-    <div class="actions">
-      <button type="button" class="btn btn-ghost" id="add-slab">+ Add slab</button>
-      <button type="submit" class="btn btn-primary">Save tariff</button>
-    </div>
-  </form>
-  <script>
-    document.getElementById('add-slab').addEventListener('click', function () {
-      var rows = document.getElementById('slab-rows');
-      var tr = document.createElement('tr');
-      tr.innerHTML = '<td><input type="number" name="from_unit" step="0.01" min="0" required></td>' +
-        '<td><input type="number" name="to_unit" step="0.01" min="0" placeholder="and above"></td>' +
-        '<td><input type="number" name="rate" step="0.01" min="0" required></td>' +
-        '<td><button type="button" class="btn btn-ghost btn-sm" onclick="this.closest(\'tr\').remove()">Remove</button></td>';
-      rows.appendChild(tr);
-    });
-  </script>
-  {% else %}
   <table class="table">
     <thead><tr><th>Units</th><th class="num">Rate (₹/kWh)</th></tr></thead>
     <tbody>
@@ -49,6 +16,9 @@
       {% endfor %}
     </tbody>
   </table>
+  {% if g.user.role == 'admin' %}
+  <div class="actions"><a href="{{ url_for('admin.tariff') }}" class="btn btn-primary">Edit tariff in Admin</a></div>
+  {% else %}
   <p class="muted">Only admins can change the tariff.</p>
   {% endif %}
 </div>

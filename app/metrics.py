@@ -54,7 +54,7 @@ for _result in ("success", "failure"):
     LOGINS.labels(_result)
 for _kind in ("daily", "monthly"):
     ALERTS_FIRED.labels(_kind)
-for _source in ("manual", "simulated", *sorted(SCENE_SOURCES)):
+for _source in ("manual", "simulated", *sorted(SCENE_SOURCES), "import"):
     READINGS_POSTED.labels(_source)
 
 bp = Blueprint("metrics", __name__)
