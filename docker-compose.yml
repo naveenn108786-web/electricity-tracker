@@ -19,7 +19,7 @@ services:
       start_period: 20s
 
   # One-shot job: makes sure the tables exist and that Grafana has a
-  # read-only MySQL user (SELECT on readings and appliances only).
+  # read-only MySQL user (SELECT on readings, appliances and tariff_slabs only).
   # Runs on every `docker compose up` and is safe to repeat.
   db-setup:
     image: mysql:8.0
@@ -44,6 +44,7 @@ services:
         ALTER USER '$$GRAFANA_DB_USER'@'%' IDENTIFIED BY '$$GRAFANA_DB_PASSWORD';
         GRANT SELECT ON \`$$MYSQL_DATABASE\`.readings TO '$$GRAFANA_DB_USER'@'%';
         GRANT SELECT ON \`$$MYSQL_DATABASE\`.appliances TO '$$GRAFANA_DB_USER'@'%';
+        GRANT SELECT ON \`$$MYSQL_DATABASE\`.tariff_slabs TO '$$GRAFANA_DB_USER'@'%';
         SQL
         echo "Read-only user '$$GRAFANA_DB_USER' is ready."
 

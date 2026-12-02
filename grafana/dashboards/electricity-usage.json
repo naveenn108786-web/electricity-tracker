@@ -268,6 +268,143 @@
           "name"
         ]
       }
+    },
+    {
+      "id": 5,
+      "type": "barchart",
+      "title": "Monthly cost (₹)",
+      "description": "Sum of every user's bill for each month, worked out with the current slab tariff (Tariff page). Always shows the last 6 whole months; respects the Source filter.",
+      "gridPos": {
+        "x": 0,
+        "y": 27,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "mysql",
+        "uid": "electricity-mysql"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "mysql",
+            "uid": "electricity-mysql"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT\n  DATE_FORMAT(m.month_start, '%b %Y') AS month,\n  ROUND(SUM(GREATEST(0, LEAST(m.kwh, COALESCE(t.to_unit, m.kwh)) - t.from_unit) * t.rate), 2) AS \"Cost (₹)\"\nFROM (\n  -- each user's kWh per month (whole months, starting at the month of 'from')\n  SELECT user_id, DATE_FORMAT(timestamp, '%Y-%m-01') AS month_start, SUM(kwh) AS kwh\n  FROM readings\n  WHERE timestamp >= DATE_FORMAT($__timeFrom(), '%Y-%m-01')\n    AND timestamp <= $__timeTo()\n    AND source IN ($source)\n  GROUP BY user_id, month_start\n) m\nCROSS JOIN tariff_slabs t\nGROUP BY m.month_start\nORDER BY m.month_start"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyINR",
+          "decimals": 2,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "green"
+          },
+          "custom": {
+            "fillOpacity": 80,
+            "lineWidth": 0
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "auto",
+        "xField": "month",
+        "showValue": "auto",
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "single"
+        },
+        "barWidth": 0.7,
+        "xTickLabelRotation": 0
+      },
+      "timeFrom": "6M"
+    },
+    {
+      "id": 6,
+      "type": "barchart",
+      "title": "Peak hours (kWh by hour of day)",
+      "description": "kWh used in each hour of the day (00h = midnight to 1 AM) over the selected time range. Manual and CSV readings entered without a time (stored at 00:00) are left out.",
+      "gridPos": {
+        "x": 12,
+        "y": 27,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "mysql",
+        "uid": "electricity-mysql"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "mysql",
+            "uid": "electricity-mysql"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "WITH RECURSIVE hours AS (\n  SELECT 0 AS h UNION ALL SELECT h + 1 FROM hours WHERE h < 23\n)\nSELECT\n  CONCAT(LPAD(hours.h, 2, '0'), 'h') AS hour,\n  COALESCE(SUM(r.kwh), 0) AS \"kWh\"\nFROM hours\nLEFT JOIN readings r\n  ON HOUR(r.timestamp) = hours.h\n  AND $__timeFilter(r.timestamp)\n  AND r.source IN ($source)\n  -- manual/CSV readings typed without a time are stored at 00:00: skip them\n  AND NOT (r.source IN ('manual', 'import') AND TIME(r.timestamp) = '00:00:00')\nGROUP BY hours.h\nORDER BY hours.h"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "kwatth",
+          "decimals": 2,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "orange"
+          },
+          "custom": {
+            "fillOpacity": 80,
+            "lineWidth": 0
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "auto",
+        "xField": "hour",
+        "showValue": "auto",
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "single"
+        },
+        "barWidth": 0.7,
+        "xTickLabelRotation": 0
+      }
     }
   ],
   "templating": {
