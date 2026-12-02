@@ -83,6 +83,11 @@ def validate_slabs(rows):
 MAX_RATE = Decimal("1000")
 
 
+def _num(value):
+    """100.00 -> '100', 12.50 -> '12.5' (for messages)."""
+    return format(value.normalize(), "f")
+
+
 def validate_tariff_rows(rows):
     """Admin tariff form: rows of (upper limit, rate) strings, in order.
 
@@ -113,8 +118,8 @@ def validate_tariff_rows(rows):
                 if not high.is_finite() or high <= 0:
                     errors.append(f"Slab {i}: upper limit must be greater than 0.")
                 elif high <= low:
-                    errors.append(f"Slab {i}: upper limit ({high:g}) must be higher than "
-                                  f"the previous slab's ({low:g}).")
+                    errors.append(f"Slab {i}: upper limit ({_num(high)}) must be higher than "
+                                  f"the previous slab's ({_num(low)}).")
             except InvalidOperation:
                 errors.append(f"Slab {i}: upper limit must be a number.")
         elif i != last:
