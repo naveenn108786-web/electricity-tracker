@@ -249,3 +249,9 @@ h2 { font-size: 1.1rem; margin: 0 0 0.75rem; }
 /* ---------- Bill history ---------- */
 .row-projected td { color: var(--muted); font-style: italic; }
 .badge-projected { background: rgba(245, 158, 11, 0.15); color: var(--amber); font-style: normal; }
+
+/* ---------- Dashboard charts ---------- */
+.charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem; margin-bottom: 1rem; }
+.charts .card { min-width: 0; }
+.chart-box { position: relative; height: 220px; }
+.chart-note { margin: 0.5rem 0 0; }
