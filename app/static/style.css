@@ -245,3 +245,7 @@ h2 { font-size: 1.1rem; margin: 0 0 0.75rem; }
 .tip-text { color: var(--muted); font-size: 0.92rem; line-height: 1.45; }
 .tip-why { margin-top: 0.4rem; font-size: 0.8rem; color: var(--muted); opacity: 0.8; }
 @media (max-width: 900px) { .tips { grid-template-columns: 1fr; } }
+
+/* ---------- Bill history ---------- */
+.row-projected td { color: var(--muted); font-style: italic; }
+.badge-projected { background: rgba(245, 158, 11, 0.15); color: var(--amber); font-style: normal; }
