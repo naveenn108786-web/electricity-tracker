@@ -113,23 +113,28 @@ class AppClient:
         req = urllib.request.Request(self.base + path, data=data, headers=headers or {})
         return self.opener.open(req, timeout=self.timeout)
 
+    def _read(self, path, data=None, headers=None):
+        with self._open(path, data, headers) as res:
+            return res.geturl(), res.read().decode()
+
     @staticmethod
     def _token(html, pattern):
         match = re.search(pattern, html)
         return match.group(1) if match else None
 
     def login(self):
-        html = self._open("/login").read().decode()
+        _, html = self._read("/login")
         token = self._token(html, r'name="csrf_token" value="([^"]+)"')
         form = urllib.parse.urlencode({"csrf_token": token, "email": self.email,
                                        "password": self.password}).encode()
         try:
-            res = self._open("/login", data=form)
+            url, _ = self._read("/login", data=form)
         except urllib.error.HTTPError as exc:   # the app answers 401 for a wrong password
+            exc.close()
             raise LoginError("Login failed: check the email and password.") from exc
-        if urllib.parse.urlparse(res.geturl()).path == "/login":
+        if urllib.parse.urlparse(url).path == "/login":
             raise LoginError("Login failed: check the email and password.")
-        page = self._open("/dashboard").read().decode()
+        _, page = self._read("/dashboard")
         self.csrf = self._token(page, r'<meta name="csrf-token" content="([^"]+)"')
         if not self.csrf:
             raise LoginError("Logged in, but the page had no CSRF token.")
@@ -139,14 +144,15 @@ class AppClient:
         for attempt in (1, 2):
             body = json.dumps({"readings": readings}).encode()
             try:
-                res = self._open("/api/readings", data=body, headers={
+                _, text = self._read("/api/readings", data=body, headers={
                     "Content-Type": "application/json", "X-CSRF-Token": self.csrf or ""})
-                return json.loads(res.read().decode())
+                return json.loads(text)
             except urllib.error.HTTPError as exc:
+                detail = exc.read().decode(errors="replace")
+                exc.close()   # free the connection before logging in again
                 if exc.code in (400, 401) and attempt == 1:
                     self.login()
                     continue
-                detail = exc.read().decode(errors="replace")
                 raise RuntimeError(f"HTTP {exc.code}: {detail}") from exc
         raise RuntimeError("unreachable")
 
