@@ -34,7 +34,10 @@ The 3D simulator lets students try "what if I switch the AC off at night?" witho
 - **CSV export and import:**
   - **Export CSV** downloads your readings (`date, time, appliance, kWh, source`) with the filters you picked.
   - **Import CSV** uploads a file in the same format, up to 1 MB. Every row is checked first. If any row is wrong, nothing is saved and the page lists each bad line and why. Imported readings get the source `import`.
-- **Dashboard:** today's kWh, this month's kWh, the estimated bill and the top appliance.
+- **Dashboard:** today's kWh, this month's kWh, the estimated bill and the top appliance, plus two charts (Chart.js, bundled with the app, no CDN):
+  - daily kWh for the current month, with days over the daily limit in red;
+  - the monthly bill for the last 6 months, with this month as its projected bill.
+- **Bill history** (`/bills`): each month's kWh and slab bill for the last 12 months, newest first, with this month's bill so far and its projected bill.
 - **Energy-saving tips:** three personal tips on the dashboard, from simple rules you can check by hand (no AI):
   - how close you are to your limits;
   - your top appliance, and the ₹ saved by using it 1 hour less a day, priced with the real slab tariff;
@@ -46,14 +49,15 @@ The 3D simulator lets students try "what if I switch the AC off at night?" witho
   - user management: make or remove admins, and deactivate or reactivate accounts (admins can't demote or deactivate themselves);
   - a tariff editor that checks rates are above 0 and upper limits keep increasing.
 - **Appliance manager:** shows appliances grouped by room and scene.
-- **Limits and alerts:** daily and monthly kWh limits. Each limit alert fires at most once per period, and users can dismiss it.
+- **Limits and alerts:** daily and monthly kWh limits. Each limit alert fires at most once per period, and users can dismiss it. The **Alerts** page (`/alerts`) lists every alert, newest first, with its type and the kWh used against the limit.
 - **3D simulator (Three.js):**
   - Three scenes: house, office and factory, with clickable appliances.
   - A time-of-day slider with dusk lighting, office hours and factory shifts.
   - A live meter showing W, kWh and ₹.
   - It posts readings every few seconds, tagged `3d`, `3d-office` or `3d-factory`.
+- **Fallback simulator script:** `scripts/simulate.py` keeps posting realistic household readings through the same API until you stop it, for demos without the 3D page.
 - **Grafana dashboards:**
-  - *Electricity Usage* (from MySQL, through a read-only user): usage over time, by appliance and by source.
+  - *Electricity Usage* (from MySQL, through a read-only user): usage over time, by appliance and by source, monthly cost (₹, slab tariff) and peak hours (kWh by hour of day). Every panel follows the Source filter.
   - *App health* (from Prometheus): requests per second, p95 latency, 5xx rate, readings per minute, alerts fired, and whether the DB is up.
 - **Operations:**
   - `/healthz` for health checks.
@@ -117,9 +121,9 @@ When you run it locally, `docker compose` starts everything above except GitHub 
 ## DevOps pipeline
 
 1. **Git:**
-   - All work goes to `main` in small, reviewed steps (see [PLAN.md](PLAN.md)).
+   - Work is built in small, reviewed steps (see [PLAN.md](PLAN.md)). New features go on a feature branch and reach `main` through a pull request, after CI passes.
    - Secrets are never committed: `.env` is gitignored, and only `.env.example` is in the repo.
-2. **Continuous Integration** ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)), on every push and pull request:
+2. **Continuous Integration** ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)), on every push, and on every pull request to `main`:
    - Starts a throwaway MySQL 8 service.
    - Installs the requirements.
    - Runs the full pytest suite with `REQUIRE_DB=1`, so the database tests can't be silently skipped.
@@ -160,6 +164,7 @@ Useful commands:
 ```powershell
 docker compose run --rm web python -m scripts.seed_readings          # 30 days of sample data
 docker compose run --rm web python -m scripts.make_admin you@example.com
+docker compose run --rm web python -m scripts.simulate --url http://web:5000 --email you@example.com   # live readings until Ctrl+C
 docker compose logs -f web
 docker compose down            # stop (data is kept in Docker volumes)
 ```
@@ -212,7 +217,10 @@ electricity-tracker/
 │   ├── auth.py               register / login / logout, admin role
 │   ├── readings.py           manual readings
 │   ├── api.py                JSON API used by the simulator
-│   ├── dashboard.py          stat cards and alerts
+│   ├── dashboard.py          stat cards, charts and alerts
+│   ├── history.py            bill history page
+│   ├── alerts.py             alerts page
+│   ├── charts.py             month-by-month kWh and bills
 │   ├── appliances.py         appliance manager and limits
 │   ├── tariff.py             slab tariff page (read-only)
 │   ├── admin.py              admin overview, users, tariff editor
@@ -226,9 +234,9 @@ electricity-tracker/
 │   ├── db.py                 MySQL connections (TLS), schema setup
 │   ├── security.py           CSRF protection
 │   ├── templates/            Jinja pages
-│   └── static/               CSS, simulator JS, vendored Three.js
+│   └── static/               CSS, simulator and chart JS, vendored Three.js and Chart.js
 ├── db/init.sql               schema (safe to run many times)
-├── scripts/                  seed_readings.py, make_admin.py
+├── scripts/                  seed_readings.py, make_admin.py, simulate.py
 ├── tests/                    pytest suite
 ├── grafana/                  provisioned datasources and dashboards (JSON)
 ├── prometheus/prometheus.yml scrape config
