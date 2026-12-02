@@ -74,6 +74,8 @@ CREATE TABLE IF NOT EXISTS alerts (
     kind       ENUM('daily', 'monthly') NOT NULL,
     period     VARCHAR(10)  NOT NULL,
     message    VARCHAR(255) NOT NULL,
+    used_kwh   DECIMAL(10,3) NULL,
+    limit_kwh  DECIMAL(10,3) NULL,
     created_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
     seen       BOOLEAN      NOT NULL DEFAULT FALSE,
     UNIQUE KEY uq_alert_once (user_id, kind, period),

@@ -1,7 +1,7 @@
 """User dashboard: stat cards, charts, bill estimate and alerts."""
 from decimal import Decimal
 
-from flask import Blueprint, flash, g, redirect, render_template, url_for
+from flask import Blueprint, flash, g, redirect, render_template, request, url_for
 
 from . import charts
 from . import tips as tips_mod
@@ -70,7 +70,7 @@ def chart_data(user_id, today, daily_limit=None):
 @login_required
 def dismiss_alert(alert_id):
     usage.mark_seen(g.user["id"], alert_id)
-    return redirect(url_for("dashboard.index"))
+    return redirect(_back())
 
 
 @bp.route("/alerts/dismiss-all", methods=["POST"])
@@ -78,4 +78,11 @@ def dismiss_alert(alert_id):
 def dismiss_all():
     usage.mark_seen(g.user["id"])
     flash("All alerts marked as seen.", "success")
-    return redirect(url_for("dashboard.index"))
+    return redirect(_back())
+
+
+def _back():
+    """Return to the Alerts page when the button was pressed there."""
+    if request.form.get("back") == "alerts":
+        return url_for("alerts.index")
+    return url_for("dashboard.index")
