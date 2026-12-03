@@ -14,6 +14,18 @@ import pytest
 from app import create_app
 
 TEST_EMAIL_DOMAIN = "pytest.local"
+MAX_TEST_ID = 250
+
+
+def pytest_collection_modifyitems(items):
+    """Refuse very long test names. Parametrized tests are named after their
+    data unless given an id, and a 1 MB name in the `pytest -v` log stalled
+    GitHub Actions for half an hour. Use pytest.param(..., id="short-name")."""
+    long_ids = [item.nodeid[:80] + "..." for item in items if len(item.nodeid) > MAX_TEST_ID]
+    if long_ids:
+        raise pytest.UsageError(
+            f"Test names longer than {MAX_TEST_ID} characters (give them an id=):\n"
+            + "\n".join(long_ids))
 
 
 def _db_config():

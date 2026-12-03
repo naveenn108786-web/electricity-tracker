@@ -18,6 +18,8 @@
       <a href="{{ url_for('dashboard.index') }}" class="{{ 'active' if ep.startswith('dashboard.') }}">Dashboard</a>
       <a href="{{ url_for('readings.list_readings') }}" class="{{ 'active' if ep == 'readings.list_readings' }}">Readings</a>
       <a href="{{ url_for('readings.add_reading') }}" class="{{ 'active' if ep == 'readings.add_reading' }}">Add reading</a>
+      <a href="{{ url_for('history.index') }}" class="{{ 'active' if ep.startswith('history.') }}">Bill history</a>
+      <a href="{{ url_for('alerts.index') }}" class="{{ 'active' if ep.startswith('alerts.') }}">Alerts</a>
       <a href="{{ url_for('simulator.index') }}" class="{{ 'active' if ep.startswith('simulator.') }}">3D Simulator</a>
       <a href="{{ url_for('appliances.index') }}" class="{{ 'active' if ep.startswith('appliances.') }}">Appliances &amp; limits</a>
       <a href="{{ url_for('tariff.index') }}" class="{{ 'active' if ep.startswith('tariff.') }}">Tariff</a>

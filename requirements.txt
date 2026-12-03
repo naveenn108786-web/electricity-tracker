@@ -5,3 +5,4 @@ gunicorn==23.0.0
 tzdata==2024.2
 prometheus-client==0.21.0
 pytest==8.3.3
+pytest-timeout==2.3.1

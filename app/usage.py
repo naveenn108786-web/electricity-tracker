@@ -1,5 +1,6 @@
 """Usage totals, slab-tariff bill calculation, limits and alerts."""
 import calendar
+import re
 from datetime import timedelta
 from decimal import Decimal, InvalidOperation
 
@@ -83,6 +84,11 @@ def validate_slabs(rows):
 MAX_RATE = Decimal("1000")
 
 
+def _num(value):
+    """100.00 -> '100', 12.50 -> '12.5' (for messages)."""
+    return format(value.normalize(), "f")
+
+
 def validate_tariff_rows(rows):
     """Admin tariff form: rows of (upper limit, rate) strings, in order.
 
@@ -113,8 +119,8 @@ def validate_tariff_rows(rows):
                 if not high.is_finite() or high <= 0:
                     errors.append(f"Slab {i}: upper limit must be greater than 0.")
                 elif high <= low:
-                    errors.append(f"Slab {i}: upper limit ({high:g}) must be higher than "
-                                  f"the previous slab's ({low:g}).")
+                    errors.append(f"Slab {i}: upper limit ({_num(high)}) must be higher than "
+                                  f"the previous slab's ({_num(low)}).")
             except InvalidOperation:
                 errors.append(f"Slab {i}: upper limit must be a number.")
         elif i != last:
@@ -216,12 +222,13 @@ def save_limits(user_id, data):
 
 # ---------- Alerts ----------
 
-def _raise_alert(user_id, kind, period, message):
+def _raise_alert(user_id, kind, period, message, used=None, limit=None):
     """Insert an alert unless one already exists for this limit and period."""
     try:
-        execute("""INSERT INTO alerts (user_id, kind, period, message, created_at)
-                   VALUES (%s, %s, %s, %s, %s)""",
-                (user_id, kind, period, message, local_now()))
+        execute("""INSERT INTO alerts (user_id, kind, period, message, used_kwh, limit_kwh,
+                                       created_at)
+                   VALUES (%s, %s, %s, %s, %s, %s, %s)""",
+                (user_id, kind, period, message, used, limit, local_now()))
         from .metrics import ALERTS_FIRED
         ALERTS_FIRED.labels(kind).inc()
         return message
@@ -239,14 +246,16 @@ def check_limits(user_id, day):
             new.append(_raise_alert(
                 user_id, "daily", day.isoformat(),
                 f"Daily limit crossed on {day.strftime('%d %b %Y')}: "
-                f"{used:.2f} kWh used (limit {limits['daily_kwh']:.2f} kWh)."))
+                f"{used:.2f} kWh used (limit {limits['daily_kwh']:.2f} kWh).",
+                used, limits["daily_kwh"]))
     if limits["monthly_kwh"]:
         used = month_kwh(user_id, day)
         if used > limits["monthly_kwh"]:
             new.append(_raise_alert(
                 user_id, "monthly", day.strftime("%Y-%m"),
                 f"Monthly limit crossed for {day.strftime('%B %Y')}: "
-                f"{used:.2f} kWh used (limit {limits['monthly_kwh']:.2f} kWh)."))
+                f"{used:.2f} kWh used (limit {limits['monthly_kwh']:.2f} kWh).",
+                used, limits["monthly_kwh"]))
     return [m for m in new if m]
 
 
@@ -254,6 +263,43 @@ def unseen_alerts(user_id):
     return query("""SELECT id, kind, message, created_at FROM alerts
                     WHERE user_id = %s AND seen = FALSE
                     ORDER BY created_at DESC, id DESC""", (user_id,))
+
+
+_NUMBERS = re.compile(r"([\d.]+) kWh used \(limit ([\d.]+) kWh\)")
+
+
+def all_alerts(user_id):
+    """Every alert of this user, newest first, with used and limit kWh.
+
+    Alerts saved before the numbers had their own columns get them back
+    from the message text.
+    """
+    rows = query("""SELECT id, kind, period, message, used_kwh, limit_kwh, created_at, seen
+                    FROM alerts WHERE user_id = %s
+                    ORDER BY created_at DESC, id DESC""", (user_id,))
+    for row in rows:
+        if row["used_kwh"] is None or row["limit_kwh"] is None:
+            match = _NUMBERS.search(row["message"])
+            if match:
+                row["used_kwh"], row["limit_kwh"] = (Decimal(match.group(1)),
+                                                     Decimal(match.group(2)))
+        if row["used_kwh"] is not None and row["limit_kwh"] is not None:
+            row["over_kwh"] = row["used_kwh"] - row["limit_kwh"]
+        else:
+            row["over_kwh"] = None
+        row["period_label"] = _period_label(row["kind"], row["period"])
+    return rows
+
+
+def _period_label(kind, period):
+    """'2026-12-02' -> '02 Dec 2026', '2026-12' -> 'December 2026'."""
+    from datetime import datetime
+    try:
+        if kind == "daily":
+            return datetime.strptime(period, "%Y-%m-%d").strftime("%d %b %Y")
+        return datetime.strptime(period, "%Y-%m").strftime("%B %Y")
+    except ValueError:
+        return period
 
 
 def mark_seen(user_id, alert_id=None):

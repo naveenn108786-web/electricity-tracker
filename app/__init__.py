@@ -77,16 +77,19 @@ def create_app(test_config=None):
     security.init_app(app)
 
     from .admin import bp as admin_bp
+    from .alerts import bp as alerts_bp
     from .api import bp as api_bp
     from .appliances import bp as appliances_bp
     from .auth import bp as auth_bp
     from .dashboard import bp as dashboard_bp
+    from .history import bp as history_bp
     from .readings import bp as readings_bp
     from .simulator import bp as simulator_bp
     from .routes import bp as main_bp
     from .tariff import bp as tariff_bp
     for blueprint in (main_bp, auth_bp, dashboard_bp, readings_bp,
-                      appliances_bp, tariff_bp, api_bp, simulator_bp, admin_bp):
+                      appliances_bp, tariff_bp, api_bp, simulator_bp, admin_bp,
+                      history_bp, alerts_bp):
         app.register_blueprint(blueprint)
 
     if app.config["INIT_DB_ON_START"]:

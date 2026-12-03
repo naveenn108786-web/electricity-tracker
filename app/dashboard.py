@@ -1,8 +1,9 @@
-"""User dashboard: stat cards, bill estimate and alerts."""
+"""User dashboard: stat cards, charts, bill estimate and alerts."""
 from decimal import Decimal
 
-from flask import Blueprint, flash, g, redirect, render_template, url_for
+from flask import Blueprint, flash, g, redirect, render_template, request, url_for
 
+from . import charts
 from . import tips as tips_mod
 from . import usage
 from .auth import login_required
@@ -42,14 +43,34 @@ def index():
         top=usage.top_appliance(uid, today),
         alerts=usage.unseen_alerts(uid),
         tips=tips_mod.build_tips(tips_mod.gather_stats(uid, today)),
+        chart_data=chart_data(uid, today, limits["daily_kwh"]),
     )
+
+
+def chart_data(user_id, today, daily_limit=None):
+    """JSON-ready data for the two dashboard charts."""
+    daily = charts.daily_kwh_this_month(user_id, today)
+    months = charts.monthly_bills(user_id, today, months=6, skip_empty_start=False)
+    return {
+        "daily": {"labels": [d["day"] for d in daily],
+                  "kwh": [float(d["kwh"]) for d in daily],
+                  "limit": float(daily_limit) if daily_limit else None},
+        "monthly": {
+            "labels": [m["month"].strftime("%b %Y") + (" (projected)" if m["current"] else "")
+                       for m in months],
+            # This month is shown as its projected bill, so it compares
+            # fairly with the full months before it.
+            "cost": [float(m["projected_bill"] if m["current"] else m["bill"])
+                     for m in months],
+        },
+    }
 
 
 @bp.route("/alerts/<int:alert_id>/dismiss", methods=["POST"])
 @login_required
 def dismiss_alert(alert_id):
     usage.mark_seen(g.user["id"], alert_id)
-    return redirect(url_for("dashboard.index"))
+    return redirect(_back())
 
 
 @bp.route("/alerts/dismiss-all", methods=["POST"])
@@ -57,4 +78,11 @@ def dismiss_alert(alert_id):
 def dismiss_all():
     usage.mark_seen(g.user["id"])
     flash("All alerts marked as seen.", "success")
-    return redirect(url_for("dashboard.index"))
+    return redirect(_back())
+
+
+def _back():
+    """Return to the Alerts page when the button was pressed there."""
+    if request.form.get("back") == "alerts":
+        return url_for("alerts.index")
+    return url_for("dashboard.index")

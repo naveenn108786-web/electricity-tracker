@@ -118,6 +118,12 @@ MIGRATIONS = [
            AND TABLE_NAME = 'users' AND COLUMN_NAME = 'is_active'""",
         "ALTER TABLE users ADD COLUMN is_active BOOLEAN NOT NULL DEFAULT TRUE AFTER role",
     ),
+    (   # Alerts page: keep the numbers, not only the message text
+        """SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE()
+           AND TABLE_NAME = 'alerts' AND COLUMN_NAME = 'used_kwh'""",
+        """ALTER TABLE alerts ADD COLUMN used_kwh DECIMAL(10,3) NULL AFTER message,
+           ADD COLUMN limit_kwh DECIMAL(10,3) NULL AFTER used_kwh""",
+    ),
 ]
 
 

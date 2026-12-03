@@ -58,7 +58,8 @@ def test_parse_accepts_excel_dates_optional_columns_and_blank_lines():
     ("2026-11-01,10:00,Fan,0.0001", "too small"),
     ("2026-11-01,10:00,Fan,NaN", "greater than 0"),
     ("2026-12-25,10:00,Fan,1", "future"),
-    ("2026-11-01,10:00," + "x" * 101 + ",1", "longer than 100"),
+    pytest.param("2026-11-01,10:00," + "x" * 101 + ",1", "longer than 100",
+                 id="appliance-name-too-long"),
 ])
 def test_parse_reports_bad_rows_with_line_numbers(line, message):
     data = f"date,time,appliance,kWh\n2026-11-01,09:00,TV,1\n{line}\n".encode()
@@ -67,12 +68,14 @@ def test_parse_reports_bad_rows_with_line_numbers(line, message):
     assert message in errors[0]
 
 
+# Explicit ids: without them pytest uses the data itself as the test name,
+# and a 1 MB name printed by `pytest -v` stalled GitHub Actions for ~30 min.
 @pytest.mark.parametrize("data, message", [
-    (b"", "empty"),
-    (b"time,appliance\n10:00,Fan\n", "Missing: date, kwh"),
-    (b"date,kWh\n", "no readings"),
-    ("date,kWh\n2026-11-01,1\n".encode("utf-16"), "UTF-8"),
-    (b"x" * (MAX_BYTES + 1), "larger than 1 MB"),
+    pytest.param(b"", "empty", id="empty"),
+    pytest.param(b"time,appliance\n10:00,Fan\n", "Missing: date, kwh", id="missing-columns"),
+    pytest.param(b"date,kWh\n", "no readings", id="header-only"),
+    pytest.param("date,kWh\n2026-11-01,1\n".encode("utf-16"), "UTF-8", id="utf-16"),
+    pytest.param(b"x" * (MAX_BYTES + 1), "larger than 1 MB", id="larger-than-1MB"),
 ])
 def test_parse_whole_file_problems(data, message):
     readings, errors = parse_csv(data, TODAY)

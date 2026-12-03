@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Bill history{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Bill history</h1>
+</div>
+
+{% if months %}
+<div class="card">
+  <table class="table" id="bill-history">
+    <thead>
+      <tr><th>Month</th><th class="num">Units (kWh)</th><th class="num">Bill (₹)</th><th></th></tr>
+    </thead>
+    <tbody>
+      {% for m in months %}
+      {% if m.current %}
+      <tr class="row-current">
+        <td>{{ m.month.strftime('%B %Y') }} <span class="badge">so far</span></td>
+        <td class="num">{{ "%.2f"|format(m.kwh) }}</td>
+        <td class="num">{{ "{:,.2f}".format(m.bill) }}</td>
+        <td></td>
+      </tr>
+      <tr class="row-projected">
+        <td>{{ m.month.strftime('%B %Y') }} <span class="badge badge-projected">projected</span></td>
+        <td class="num">{{ "%.2f"|format(m.projected_kwh) }}</td>
+        <td class="num">{{ "{:,.2f}".format(m.projected_bill) }}</td>
+        <td class="muted">If you keep using the same amount per day</td>
+      </tr>
+      {% else %}
+      <tr>
+        <td>{{ m.month.strftime('%B %Y') }}</td>
+        <td class="num">{{ "%.2f"|format(m.kwh) }}</td>
+        <td class="num">{{ "{:,.2f}".format(m.bill) }}</td>
+        <td></td>
+      </tr>
+      {% endif %}
+      {% endfor %}
+      {% if total_past is not none %}
+      <tr class="total-row"><td>Total, past months</td><td></td><td class="num">{{ "{:,.2f}".format(total_past) }}</td><td></td></tr>
+      {% endif %}
+    </tbody>
+  </table>
+  <p class="muted">Last {{ months_shown }} months. Energy charges only, worked out with the
+    <a href="{{ url_for('tariff.index') }}">current slab tariff</a>.</p>
+</div>
+{% else %}
+<div class="card">
+  <div class="empty">
+    <p>No readings yet, so there are no bills to show.</p>
+    <a href="{{ url_for('readings.add_reading') }}" class="btn btn-primary">+ Add reading</a>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

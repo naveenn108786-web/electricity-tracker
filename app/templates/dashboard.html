@@ -1,5 +1,9 @@
 {% extends "base.html" %}
 {% block title %}Dashboard{% endblock %}
+{% block head %}
+<script src="{{ url_for('static', filename='vendor/chartjs/chart.umd.js') }}" defer></script>
+<script src="{{ url_for('static', filename='dashboard-charts.js') }}" defer></script>
+{% endblock %}
 {% block content %}
 <div class="page-head">
   <h1>Dashboard</h1>
@@ -65,6 +69,19 @@
     {% endif %}
   </div>
 </div>
+
+<div class="charts">
+  <div class="card">
+    <h2>Daily usage, {{ today.strftime('%B %Y') }} (kWh)</h2>
+    <div class="chart-box"><canvas id="chart-daily" aria-label="Daily kWh this month" role="img"></canvas></div>
+  </div>
+  <div class="card">
+    <h2>Monthly cost, last 6 months (₹)</h2>
+    <div class="chart-box"><canvas id="chart-monthly" aria-label="Monthly bill for the last 6 months" role="img"></canvas></div>
+    <p class="muted chart-note">This month is the projected bill. <a href="{{ url_for('history.index') }}">Bill history</a></p>
+  </div>
+</div>
+<script type="application/json" id="chart-data">{{ chart_data|tojson }}</script>
 
 <div class="card" id="tips">
   <h2>Tips for you</h2>

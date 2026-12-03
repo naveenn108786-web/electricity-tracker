@@ -11,6 +11,7 @@ name: CI
 on:
   push:
   pull_request:
+    branches: [main]
 
 permissions:
   contents: read
@@ -23,6 +24,7 @@ jobs:
   test:
     name: Tests (pytest + MySQL)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
 
     services:
       mysql:
@@ -71,6 +73,7 @@ jobs:
   docker:
     name: Build Docker image
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     needs: test
 
     steps:

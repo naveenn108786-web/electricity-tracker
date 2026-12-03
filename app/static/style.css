@@ -245,3 +245,19 @@ h2 { font-size: 1.1rem; margin: 0 0 0.75rem; }
 .tip-text { color: var(--muted); font-size: 0.92rem; line-height: 1.45; }
 .tip-why { margin-top: 0.4rem; font-size: 0.8rem; color: var(--muted); opacity: 0.8; }
 @media (max-width: 900px) { .tips { grid-template-columns: 1fr; } }
+
+/* ---------- Bill history ---------- */
+.row-projected td { color: var(--muted); font-style: italic; }
+.badge-projected { background: rgba(245, 158, 11, 0.15); color: var(--amber); font-style: normal; }
+
+/* ---------- Dashboard charts ---------- */
+.charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem; margin-bottom: 1rem; }
+.charts .card { min-width: 0; }
+.chart-box { position: relative; height: 220px; }
+.chart-note { margin: 0.5rem 0 0; }
+
+/* ---------- Alerts page ---------- */
+.badge-daily { background: rgba(34, 197, 94, 0.12); color: var(--green); }
+.badge-monthly { background: rgba(245, 158, 11, 0.15); color: var(--amber); }
+.over { color: var(--red); font-weight: 600; }
+.alert-new td:first-child { box-shadow: inset 3px 0 0 var(--red); }
